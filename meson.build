@@ -1,0 +1,90 @@
+project(
+  'tachidoku',
+  ['c', 'cpp'],
+  version: '0.1.0',
+  default_options: [
+    'cpp_std=c++26',
+    'c_std=c11',
+    'warning_level=3',
+    'werror=false',
+    'buildtype=debug',
+  ],
+)
+
+cpp_compiler = meson.get_compiler('cpp')
+
+extra_warnings = [
+  '-Wconversion',
+  '-Wshadow',
+  '-Wnon-virtual-dtor',
+  '-Wold-style-cast',
+  '-Wcast-align',
+  '-Wnull-dereference',
+  '-Wno-interference-size',
+]
+
+add_project_arguments(
+  cpp_compiler.get_supported_arguments(extra_warnings),
+  language: 'cpp',
+)
+
+# 'is_system: true' translates to -isystem, suppressing third-party compiler
+# warnings from Glaze's heavy template reflection machinery.
+glaze_dep = declare_dependency(
+  include_directories: include_directories(
+    'third_party/glaze/include',
+    is_system: true,
+  ),
+)
+
+libdeflate_sources = files(
+  'third_party/libdeflate/lib/adler32.c',
+  'third_party/libdeflate/lib/crc32.c',
+  'third_party/libdeflate/lib/deflate_compress.c',
+  'third_party/libdeflate/lib/deflate_decompress.c',
+  'third_party/libdeflate/lib/gzip_compress.c',
+  'third_party/libdeflate/lib/gzip_decompress.c',
+  'third_party/libdeflate/lib/utils.c',
+  'third_party/libdeflate/lib/zlib_compress.c',
+  'third_party/libdeflate/lib/zlib_decompress.c',
+  'third_party/libdeflate/lib/arm/cpu_features.c',
+  'third_party/libdeflate/lib/x86/cpu_features.c',
+)
+
+# Compile libdeflate with -O3 even in debug builds so decompression is never sluggish
+libdeflate_lib = static_library(
+  'deflate_vendored',
+  libdeflate_sources,
+  include_directories: [
+    include_directories('third_party/libdeflate'),
+    include_directories('third_party/libdeflate/lib'),
+  ],
+  c_args: ['-O3', '-fvisibility=hidden'],
+  override_options: ['warning_level=0'],
+)
+
+libdeflate_dep = declare_dependency(
+  link_with: libdeflate_lib,
+  include_directories: include_directories(
+    'third_party/libdeflate',
+    is_system: true,
+  ),
+)
+
+inc = include_directories('include')
+
+src_files = files(
+  'src/main.cpp',
+  'src/mapped_file.cpp',
+)
+
+executable(
+  'tachidoku',
+  src_files,
+  include_directories: inc,
+  dependencies: [
+    glaze_dep,
+    libdeflate_dep,
+  ],
+  install: true,
+)
