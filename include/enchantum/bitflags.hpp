@@ -1,0 +1,133 @@
+#pragma once
+#include "common.hpp"
+#include "details/string.hpp"
+#include "details/string_view.hpp"
+#include "details/optional.hpp"
+
+#include "enchantum.hpp"
+#include "generators.hpp"
+#include <cstddef>
+
+#if defined(ENCHANTUM_DETAILS_GCC_MAJOR) && ENCHANTUM_DETAILS_GCC_MAJOR <= 10
+  #pragma GCC diagnostic push
+  #pragma GCC diagnostic ignored "-Wconversion"
+  #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
+
+namespace enchantum {
+
+template<typename E>
+inline constexpr E value_ors = [] {
+  static_assert(is_bitflag<E>, "");
+  using T = std::underlying_type_t<E>;
+  T ret{};
+  for (const auto val : values_generator<E>)
+    ret |= static_cast<T>(val);
+  return static_cast<E>(ret);
+}();
+
+
+template<ENCHANTUM_DETAILS_ENUM_BITFLAG_CONCEPT(E)>
+[[nodiscard]] constexpr bool contains_bitflag(const std::underlying_type_t<E> value) noexcept
+{
+  if constexpr (!has_zero_flag<E>)
+    if (value == 0)
+      return false;
+
+  return value == (static_cast<std::underlying_type_t<E>>(value_ors<E>) & value);
+}
+
+template<ENCHANTUM_DETAILS_ENUM_BITFLAG_CONCEPT(E)>
+[[nodiscard]] constexpr bool contains_bitflag(const E value) noexcept
+{
+  return enchantum::contains_bitflag<E>(static_cast<std::underlying_type_t<E>>(value));
+}
+
+template<ENCHANTUM_DETAILS_ENUM_BITFLAG_CONCEPT(E), typename BinaryPred>
+[[nodiscard]] constexpr bool contains_bitflag(const string_view s, const char sep, const BinaryPred binary_pred) noexcept
+{
+  std::size_t pos = 0;
+  for (std::size_t i = s.find(sep); i != s.npos; i = s.find(sep, pos)) {
+    if (!enchantum::contains<E>(s.substr(pos, i - pos), binary_pred))
+      return false;
+    pos = i + 1;
+  }
+  return enchantum::contains<E>(s.substr(pos), binary_pred);
+}
+
+
+template<ENCHANTUM_DETAILS_ENUM_BITFLAG_CONCEPT(E)>
+[[nodiscard]] constexpr bool contains_bitflag(const string_view s, const char sep = '|') noexcept
+{
+  std::size_t pos = 0;
+  for (std::size_t i = s.find(sep); i != s.npos; i = s.find(sep, pos)) {
+    if (!enchantum::contains<E>(s.substr(pos, i - pos)))
+      return false;
+    pos = i + 1;
+  }
+  return enchantum::contains<E>(s.substr(pos));
+}
+
+
+template<typename String = string, ENCHANTUM_DETAILS_ENUM_BITFLAG_CONCEPT(E)>
+[[nodiscard]] constexpr String to_string_bitflag(const E value, const char sep = '|')
+{
+  using T = std::underlying_type_t<E>;
+  if constexpr (has_zero_flag<E>)
+    if (static_cast<T>(value) == 0)
+      return String(names_generator<E>[0]);
+
+  String name;
+  T      check_value = 0;
+  for (auto i = std::size_t{has_zero_flag<E>}; i < count<E>; ++i) {
+    const auto v = static_cast<T>(values_generator<E>[i]);
+    if (v == (static_cast<T>(value) & v)) {
+      const auto s = names_generator<E>[i];
+      if (!name.empty())
+        name.append(1, sep);           // append separator if not the first value
+      name.append(s.data(), s.size()); // not using operator += since this may not be std::string_view always
+      check_value |= v;
+    }
+  }
+  if (check_value == static_cast<T>(value))
+    return name;
+  return String();
+}
+
+template<ENCHANTUM_DETAILS_ENUM_BITFLAG_CONCEPT(E), typename BinaryPred>
+[[nodiscard]] constexpr optional<E> cast_bitflag(const string_view s, const char sep, const BinaryPred binary_pred) noexcept
+{
+  using T = std::underlying_type_t<E>;
+  T           check_value{};
+  std::size_t pos = 0;
+  for (std::size_t i = s.find(sep); i != s.npos; i = s.find(sep, pos)) {
+    if (const auto v = enchantum::cast<E>(s.substr(pos, i - pos), binary_pred))
+      check_value |= static_cast<T>(*v);
+    else
+      return optional<E>();
+    pos = i + 1;
+  }
+
+  if (const auto v = enchantum::cast<E>(s.substr(pos), binary_pred))
+    return optional<E>(static_cast<E>(check_value | static_cast<T>(*v)));
+  return optional<E>();
+}
+
+template<ENCHANTUM_DETAILS_ENUM_BITFLAG_CONCEPT(E)>
+[[nodiscard]] constexpr optional<E> cast_bitflag(const string_view s, const char sep = '|') noexcept
+{
+  return enchantum::cast_bitflag<E>(s, sep, [](const auto& a, const auto& b) { return a == b; });
+}
+
+template<ENCHANTUM_DETAILS_ENUM_BITFLAG_CONCEPT(E)>
+[[nodiscard]] constexpr optional<E> cast_bitflag(const std::underlying_type_t<E> value) noexcept
+{
+  return enchantum::contains_bitflag<E>(value) ? optional<E>(static_cast<E>(value)) : optional<E>();
+}
+
+} // namespace enchantum
+
+#if defined(ENCHANTUM_DETAILS_GCC_MAJOR) && ENCHANTUM_DETAILS_GCC_MAJOR <= 10
+  #pragma GCC diagnostic pop
+#endif

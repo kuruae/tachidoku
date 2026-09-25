@@ -76,6 +76,7 @@ inc = include_directories('include')
 src_files = files(
   'src/main.cpp',
   'src/mapped_file.cpp',
+  'src/gunzip.cpp',
 )
 
 executable(

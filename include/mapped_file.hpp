@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstddef>
 #include <expected>
 #include <span>
 #include <string_view>
@@ -23,11 +22,15 @@ class MappedFile {
     MappedFile(MappedFile &&other) noexcept;
     auto operator=(MappedFile &&other) noexcept -> MappedFile &;
 
+    [[nodiscard]] operator std::span<const std::byte>() const noexcept { return bytes(); }
+
     [[nodiscard]] static auto open(std::string_view path)
         -> std::expected<MappedFile, MmapError>;
 
-    [[nodiscard]] auto bytes() -> std::span<const std::byte> { return {data_, size_}; }
-    [[nodiscard]] auto size() -> std::size_t { return size_; }
+    [[nodiscard]] auto bytes() const noexcept -> std::span<const std::byte> {
+        return {data_, size_};
+    }
+    [[nodiscard]] auto size() const noexcept -> std::size_t { return size_; }
 
   private:
     auto reset() noexcept -> void;

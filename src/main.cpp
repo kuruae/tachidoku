@@ -1,5 +1,7 @@
+#include "debug_utils.hpp"
+#include "gunzip.hpp"
 #include "mapped_file.hpp"
-#include <cctype>
+#include <enchantum/enchantum.hpp>
 #include <expected>
 #include <print>
 #include <span>
@@ -13,17 +15,24 @@ enum class CliError {
     TooManyArguments,
 };
 
+template <typename E>
+    requires std::is_enum_v<E>
+constexpr auto report_error(E error) noexcept -> int {
+    std::println(stderr, "error: {}", enchantum::to_string(error));
+    return 1;
+}
+
 [[nodiscard]] constexpr auto parse_args(int argc, char *argv[])
     -> std::expected<std::tuple<std::string_view, std::string_view>, CliError> {
     if (argc <= 1) {
-        return std::unexpected(CliError::Help);
+        return std::unexpected{CliError::Help};
     }
 
     const auto args = std::span{argv + 1, static_cast<std::size_t>(argc - 1)};
 
     for (const std::string_view arg : args) {
         if (arg == "-h"sv || arg == "--help"sv) {
-            return std::unexpected(CliError::Help);
+            return std::unexpected{CliError::Help};
         }
     }
 
@@ -37,7 +46,7 @@ enum class CliError {
     return std::tuple{args[0], args[1]};
 }
 
-auto print_usage() -> void {
+constexpr auto print_usage() -> void {
     const char *program_name{"./tachidoku"};
     std::println(stderr, "Usage: {} <input.tachibk> <ouput.aib>", program_name);
     std::println(stderr, "Options:");
@@ -46,21 +55,30 @@ auto print_usage() -> void {
 
 auto main(int argc, char *argv[]) -> int {
 
-    const auto result = parse_args(argc, argv);
-
-    if (!result) {
-        switch (result.error()) {
+    const auto parsing_result = parse_args(argc, argv);
+    if (!parsing_result) {
+        switch (parsing_result.error()) {
         case CliError::Help:
             print_usage();
             return 0;
-        case CliError::MissingArguments:
-            std::println(stderr, "Error: missing required positional arguments.\n");
-            print_usage();
-            return 1;
-        case CliError::TooManyArguments:
-            std::println(stderr, "Error: too many arguments supplied.\n");
+        default:
+            report_error(parsing_result.error());
             print_usage();
             return 1;
         }
     }
+
+    const auto [input_path, output_path] = *parsing_result;
+
+    auto mapped_input = MappedFile::open(input_path);
+    if (!mapped_input) {
+        return report_error(mapped_input.error());
+    }
+
+    auto decompressed_file = gunzip::decompress(*mapped_input);
+    if (!decompressed_file) {
+        return report_error(decompressed_file.error());
+    }
+
+    dump_data("backup.pb", *decompressed_file);
 }
