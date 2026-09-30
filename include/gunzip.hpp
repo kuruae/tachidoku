@@ -6,7 +6,7 @@
 
 namespace gunzip {
 
-enum class Error {
+enum struct Error {
     InvalidHeader,
     InvalidFooter,
     EmptyFile,

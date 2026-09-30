@@ -9,8 +9,9 @@
 
 using namespace std::literals;
 
-enum class CliError {
+enum struct CliError {
     Help,
+    Raw,
     MissingArguments,
     TooManyArguments,
 };
@@ -30,10 +31,11 @@ constexpr auto report_error(E error) noexcept -> int {
 
     const auto args = std::span{argv + 1, static_cast<std::size_t>(argc - 1)};
 
-    for (const std::string_view arg : args) {
-        if (arg == "-h"sv || arg == "--help"sv) {
-            return std::unexpected{CliError::Help};
-        }
+    if (args.at(0) == "-h"sv || args.at(0) == "--help"sv) {
+        return std::unexpected{CliError::Help};
+    }
+    if (args.at(0) == "-r"sv || args.at(0) == "--raw"sv) {
+        return std::unexpected{CliError::Raw};
     }
 
     if (args.size() < 2) {
@@ -51,6 +53,7 @@ constexpr auto print_usage() -> void {
     std::println(stderr, "Usage: {} <input.tachibk> <ouput.aib>", program_name);
     std::println(stderr, "Options:");
     std::println(stderr, "  -h, --help    Show this help message");
+    std::println(stderr, "  -r, --raw     ");
 }
 
 auto main(int argc, char *argv[]) -> int {

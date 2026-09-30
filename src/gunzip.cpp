@@ -27,13 +27,13 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
     }
 
     auto isize_bytes = compressed.last(4);
-    return (std::to_integer<uint32_t>(isize_bytes[0])) |
-           (std::to_integer<uint32_t>(isize_bytes[1]) << 8) |
-           (std::to_integer<uint32_t>(isize_bytes[2]) << 16) |
-           (std::to_integer<uint32_t>(isize_bytes[3]) << 24);
+    return (std::to_integer<std::uint32_t>(isize_bytes[0])) |
+           (std::to_integer<std::uint32_t>(isize_bytes[1]) << 8) |
+           (std::to_integer<std::uint32_t>(isize_bytes[2]) << 16) |
+           (std::to_integer<std::uint32_t>(isize_bytes[3]) << 24);
 }
 
-auto decompress(std::span<const std::byte> compressed) noexcept
+[[nodiscard]] auto decompress(std::span<const std::byte> compressed) noexcept
     -> std::expected<std::vector<std::byte>, Error> {
 
     const auto isize = get_isize(compressed);

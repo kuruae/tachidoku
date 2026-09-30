@@ -3,24 +3,11 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <utility>
 
 MappedFile::MappedFile(const std::byte *data, std::size_t size) noexcept
     : data_(data), size_(size) {}
 
 MappedFile::~MappedFile() noexcept { reset(); }
-
-MappedFile::MappedFile(MappedFile &&other) noexcept
-    : data_(std::exchange(other.data_, nullptr)), size_(std::exchange(other.size_, 0)) {}
-
-auto MappedFile::operator=(MappedFile &&other) noexcept -> MappedFile & {
-    if (this != &other) {
-        reset();
-        data_ = std::exchange(other.data_, nullptr);
-        size_ = std::exchange(other.size_, 0);
-    }
-    return *this;
-}
 
 auto MappedFile::reset() noexcept -> void {
     if (data_ != nullptr && data_ != MAP_FAILED) {

@@ -3,24 +3,34 @@
 #include <expected>
 #include <span>
 #include <string_view>
+#include <utility>
 
-enum class MmapError {
+enum struct MmapError {
     OpenFailed,
     StatFailed,
     EmptyFile,
     MmapFailed,
 };
 
-class MappedFile {
-  public:
+struct MappedFile {
     MappedFile() noexcept = default;
     ~MappedFile() noexcept;
 
     MappedFile(const MappedFile &) = delete;
     auto operator=(const MappedFile &) -> MappedFile = delete;
 
-    MappedFile(MappedFile &&other) noexcept;
-    auto operator=(MappedFile &&other) noexcept -> MappedFile &;
+    MappedFile(MappedFile &&other) noexcept
+        : data_(std::exchange(other.data_, nullptr)),
+          size_(std::exchange(other.size_, 0)) {}
+
+    auto operator=(MappedFile &&other) noexcept -> MappedFile & {
+        if (this != &other) {
+            reset();
+            data_ = std::exchange(other.data_, nullptr);
+            size_ = std::exchange(other.size_, 0);
+        }
+        return *this;
+    }
 
     [[nodiscard]] operator std::span<const std::byte>() const noexcept { return bytes(); }
 
