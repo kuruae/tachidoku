@@ -16,14 +16,13 @@ struct MappedFile {
     MappedFile() noexcept = default;
     ~MappedFile() noexcept;
 
-    MappedFile(const MappedFile &) = delete;
-    auto operator=(const MappedFile &) -> MappedFile = delete;
+    MappedFile(const MappedFile&) = delete;
+    auto operator=(const MappedFile&) -> MappedFile = delete;
 
-    MappedFile(MappedFile &&other) noexcept
-        : data_(std::exchange(other.data_, nullptr)),
-          size_(std::exchange(other.size_, 0)) {}
+    MappedFile(MappedFile&& other) noexcept
+        : data_(std::exchange(other.data_, nullptr)), size_(std::exchange(other.size_, 0)) {}
 
-    auto operator=(MappedFile &&other) noexcept -> MappedFile & {
+    auto operator=(MappedFile&& other) noexcept -> MappedFile& {
         if (this != &other) {
             reset();
             data_ = std::exchange(other.data_, nullptr);
@@ -32,19 +31,22 @@ struct MappedFile {
         return *this;
     }
 
-    [[nodiscard]] operator std::span<const std::byte>() const noexcept { return bytes(); }
+    [[nodiscard]] operator std::span<const std::byte>() const noexcept {
+        return bytes();
+    }
 
-    [[nodiscard]] static auto open(std::string_view path)
-        -> std::expected<MappedFile, MmapError>;
+    [[nodiscard]] static auto open(std::string_view path) -> std::expected<MappedFile, MmapError>;
 
     [[nodiscard]] auto bytes() const noexcept -> std::span<const std::byte> {
         return {data_, size_};
     }
-    [[nodiscard]] auto size() const noexcept -> std::size_t { return size_; }
+    [[nodiscard]] auto size() const noexcept -> std::size_t {
+        return size_;
+    }
 
-  private:
+private:
     auto reset() noexcept -> void;
-    MappedFile(const std::byte *data, std::size_t size) noexcept;
-    const std::byte *data_{};
+    MappedFile(const std::byte* data, std::size_t size) noexcept;
+    const std::byte* data_{};
     std::size_t size_{};
 };

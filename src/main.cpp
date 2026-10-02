@@ -1,11 +1,13 @@
-#include "debug_utils.hpp"
-#include "gunzip.hpp"
-#include "mapped_file.hpp"
 #include <enchantum/enchantum.hpp>
 #include <expected>
 #include <print>
 #include <span>
 #include <string_view>
+
+#include "debug_utils.hpp"
+#include "gunzip.hpp"
+#include "mapped_file.hpp"
+#include "pb_wire.hpp"
 
 using namespace std::literals;
 
@@ -23,7 +25,7 @@ constexpr auto report_error(E error) noexcept -> int {
     return 1;
 }
 
-[[nodiscard]] constexpr auto parse_args(int argc, char *argv[])
+[[nodiscard]] constexpr auto parse_args(int argc, char* argv[])
     -> std::expected<std::tuple<std::string_view, std::string_view>, CliError> {
     if (argc <= 1) {
         return std::unexpected{CliError::Help};
@@ -49,25 +51,24 @@ constexpr auto report_error(E error) noexcept -> int {
 }
 
 constexpr auto print_usage() -> void {
-    const char *program_name{"./tachidoku"};
+    const char* program_name{"./tachidoku"};
     std::println(stderr, "Usage: {} <input.tachibk> <ouput.aib>", program_name);
     std::println(stderr, "Options:");
     std::println(stderr, "  -h, --help    Show this help message");
     std::println(stderr, "  -r, --raw     ");
 }
 
-auto main(int argc, char *argv[]) -> int {
-
+auto main(int argc, char* argv[]) -> int {
     const auto parsing_result = parse_args(argc, argv);
     if (!parsing_result) {
         switch (parsing_result.error()) {
-        case CliError::Help:
-            print_usage();
-            return 0;
-        default:
-            report_error(parsing_result.error());
-            print_usage();
-            return 1;
+            case CliError::Help:
+                print_usage();
+                return 0;
+            default:
+                report_error(parsing_result.error());
+                print_usage();
+                return 1;
         }
     }
 
@@ -83,5 +84,9 @@ auto main(int argc, char *argv[]) -> int {
         return report_error(decompressed_file.error());
     }
 
-    dump_data("backup.pb", *decompressed_file);
+    auto byte_reader = pb::ByteReader{*decompressed_file};
+
+    pb::dump(byte_reader);
+
+    // dump_data("backup.pb", *decompressed_file);
 }

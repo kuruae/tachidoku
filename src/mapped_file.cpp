@@ -1,17 +1,20 @@
 #include "mapped_file.hpp"
+
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
-MappedFile::MappedFile(const std::byte *data, std::size_t size) noexcept
+MappedFile::MappedFile(const std::byte* data, std::size_t size) noexcept
     : data_(data), size_(size) {}
 
-MappedFile::~MappedFile() noexcept { reset(); }
+MappedFile::~MappedFile() noexcept {
+    reset();
+}
 
 auto MappedFile::reset() noexcept -> void {
     if (data_ != nullptr && data_ != MAP_FAILED) {
-        ::munmap(const_cast<std::byte *>(data_), size_);
+        ::munmap(const_cast<std::byte*>(data_), size_);
         data_ = nullptr;
         size_ = 0;
     }
@@ -34,11 +37,11 @@ auto MappedFile::open(std::string_view path) -> std::expected<MappedFile, MmapEr
     }
 
     const auto size = static_cast<std::size_t>(st.st_size);
-    void *addr = ::mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0);
+    void* addr = ::mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0);
     ::close(fd);
 
     if (addr == MAP_FAILED)
         return std::unexpected{MmapError::MmapFailed};
 
-    return MappedFile(static_cast<const std::byte *>(addr), size);
+    return MappedFile(static_cast<const std::byte*>(addr), size);
 }

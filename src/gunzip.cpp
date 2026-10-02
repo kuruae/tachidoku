@@ -1,11 +1,12 @@
 #include "gunzip.hpp"
+
 #include <libdeflate.h>
 #include <memory>
 
 namespace gunzip {
 
 struct DecompressorDeleter {
-    void operator()(libdeflate_decompressor *d) const noexcept {
+    void operator()(libdeflate_decompressor* d) const noexcept {
         libdeflate_free_decompressor(d);
     }
 };
@@ -35,7 +36,6 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
 
 [[nodiscard]] auto decompress(std::span<const std::byte> compressed) noexcept
     -> std::expected<std::vector<std::byte>, Error> {
-
     const auto isize = get_isize(compressed);
     if (!isize) {
         return std::unexpected{isize.error()};
@@ -49,9 +49,12 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
     std::vector<std::byte> output(*isize);
     std::size_t out_nbytes_avail{};
 
-    const libdeflate_result result = libdeflate_gzip_decompress(
-        decompressor.get(), compressed.data(), compressed.size(), output.data(),
-        output.size(), &out_nbytes_avail);
+    const libdeflate_result result = libdeflate_gzip_decompress(decompressor.get(),
+                                                                compressed.data(),
+                                                                compressed.size(),
+                                                                output.data(),
+                                                                output.size(),
+                                                                &out_nbytes_avail);
 
     if (result != LIBDEFLATE_SUCCESS) {
         return std::unexpected{Error::CorruptedData};
