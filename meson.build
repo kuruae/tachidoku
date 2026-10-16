@@ -3,7 +3,7 @@ project(
   ['c', 'cpp'],
   version: '0.1.0',
   default_options: [
-    'cpp_std=c++26',
+    'cpp_std=c++23',
     'c_std=c11',
     'warning_level=3',
     'werror=false',
@@ -28,8 +28,6 @@ add_project_arguments(
   language: 'cpp',
 )
 
-# 'is_system: true' translates to -isystem, suppressing third-party compiler
-# warnings from Glaze's heavy template reflection machinery.
 glaze_dep = declare_dependency(
   include_directories: include_directories(
     'third_party/glaze/include',
@@ -90,3 +88,11 @@ executable(
   ],
   install: true,
 )
+
+pb_test = executable(
+  'pb_wire_test',
+  files('tests/pb_wire_test.cpp', 'src/pb_wire.cpp'),
+  include_directories: inc,
+)
+test('pb_wire', pb_test)
+

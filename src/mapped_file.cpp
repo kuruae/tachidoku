@@ -20,8 +20,8 @@ auto MappedFile::reset() noexcept -> void {
     }
 }
 
-auto MappedFile::open(std::string_view path) -> std::expected<MappedFile, MmapError> {
-    int fd = ::open(path.data(), O_RDONLY);
+auto MappedFile::open(const path& path) -> std::expected<MappedFile, MmapError> {
+    int fd = ::open(path.c_str(), O_RDONLY);
     if (fd < 0)
         return std::unexpected{MmapError::OpenFailed};
 

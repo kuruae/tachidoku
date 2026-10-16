@@ -68,5 +68,11 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
-
+*.aid
 .DS_Store
+
+# tool output / dump artifacts
+my_dump.txt
+protoc.txt
+*.pb
+*.aid

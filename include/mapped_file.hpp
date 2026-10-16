@@ -1,9 +1,12 @@
 #pragma once
 
 #include <expected>
+#include <filesystem>
 #include <span>
 #include <string_view>
 #include <utility>
+
+using namespace std::filesystem;
 
 enum struct MmapError {
     OpenFailed,
@@ -35,7 +38,7 @@ struct MappedFile {
         return bytes();
     }
 
-    [[nodiscard]] static auto open(std::string_view path) -> std::expected<MappedFile, MmapError>;
+    [[nodiscard]] static auto open(const path& path) -> std::expected<MappedFile, MmapError>;
 
     [[nodiscard]] auto bytes() const noexcept -> std::span<const std::byte> {
         return {data_, size_};

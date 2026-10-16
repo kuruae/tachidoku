@@ -3,6 +3,8 @@
 #include <libdeflate.h>
 #include <memory>
 
+#include "limits.hpp"
+
 namespace gunzip {
 
 struct DecompressorDeleter {
@@ -36,9 +38,17 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
 
 [[nodiscard]] auto decompress(std::span<const std::byte> compressed) noexcept
     -> std::expected<std::vector<std::byte>, Error> {
+    if (compressed.size() > max_compressed_size) {
+        return std::unexpected{Error::InputTooLarge};
+    }
+
     const auto isize = get_isize(compressed);
     if (!isize) {
         return std::unexpected{isize.error()};
+    }
+
+    if (*isize > max_uncompressed_size) {
+        return std::unexpected{Error::OutputTooLarge};
     }
 
     DecompressorPtr decompressor(libdeflate_alloc_decompressor());

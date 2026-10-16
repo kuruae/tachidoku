@@ -11,7 +11,9 @@ enum struct Error {
     InvalidFooter,
     EmptyFile,
     CorruptedData,
-    FailedDecompressorAlloc
+    FailedDecompressorAlloc,
+    InputTooLarge,
+    OutputTooLarge,
 };
 
 [[nodiscard]] auto decompress(std::span<const std::byte> compressed) noexcept

@@ -1,9 +1,12 @@
 #pragma once
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <expected>
 #include <span>
+#include <string_view>
 
 namespace pb {
 
@@ -21,9 +24,11 @@ struct Tag {
 
 enum class Error {
     UnexpectedEof,
+    DeprecatedWireType,
     MalformedVarint,
     InvalidWireType,
     InvalidFieldNumber,
+    MaxDepthExceeded,
 };
 
 class ByteReader {
@@ -64,7 +69,7 @@ public:
         int shift = 0;
 
         // varints encode at most 64 bits over up to 10 bytes
-        for (int i{}; i < 10; ++i) {
+        for (size_t i{}; i < 10; ++i) {
             auto current_byte = read_byte();
             if (!current_byte) {
                 return std::unexpected{current_byte.error()};
@@ -91,11 +96,81 @@ public:
         return std::unexpected{Error::MalformedVarint};
     }
 
+    [[nodiscard]] auto read_fixed32() noexcept -> std::expected<std::uint32_t, Error> {
+        auto bytes = read_bytes(4);
+        if (!bytes) {
+            return std::unexpected{bytes.error()};
+        }
+        std::uint32_t val{};
+        std::memcpy(&val, bytes->data(), sizeof(val));
+        if constexpr (std::endian::native != std::endian::little) {
+            val = std::byteswap(val);
+        }
+        return val;
+    }
+
+    [[nodiscard]] auto read_fixed64() noexcept -> std::expected<std::uint64_t, Error> {
+        auto bytes = read_bytes(8);
+        if (!bytes) {
+            return std::unexpected{bytes.error()};
+        }
+        std::uint64_t val{};
+        std::memcpy(&val, bytes->data(), sizeof(val));
+        if constexpr (std::endian::native != std::endian::little) {
+            val = std::byteswap(val);
+        }
+        return val;
+    }
+
+    [[nodiscard]] auto read_float() noexcept -> std::expected<float, Error> {
+        auto val = read_fixed32();
+        if (!val) {
+            return std::unexpected{val.error()};
+        }
+        return std::bit_cast<float>(*val);
+    }
+
+    [[nodiscard]] auto read_bool() noexcept -> std::expected<bool, Error> {
+        auto val = read_varint();
+        if (!val) {
+            return std::unexpected{val.error()};
+        }
+        return *val != 0;
+    }
+
+    [[nodiscard]] auto read_sint64() noexcept -> std::expected<std::int64_t, Error> {
+        auto val = read_varint();
+        if (!val) {
+            return std::unexpected{val.error()};
+        }
+        auto u = *val;
+        auto sign_mask = static_cast<std::uint64_t>(0) - (u & static_cast<std::uint64_t>(1));
+        auto decoded = (u >> 1) ^ sign_mask;
+        return static_cast<std::int64_t>(decoded);
+    }
+
+    // Caller must have just read a LengthDelimited tag.
+    // The returned view aliases the reader's underlying buffer (valid while that buffer is alive).
+    [[nodiscard]] auto read_string_view() noexcept -> std::expected<std::string_view, Error> {
+        auto len = read_varint();
+        if (!len) {
+            return std::unexpected{len.error()};
+        }
+        auto bytes = read_bytes(static_cast<std::size_t>(*len));
+        if (!bytes) {
+            return std::unexpected{bytes.error()};
+        }
+        return std::string_view{reinterpret_cast<const char*>(bytes->data()), bytes->size()};
+    }
+
 private:
     std::span<const std::byte> data_;
 };
 
 [[nodiscard]] auto read_tag(ByteReader& reader) noexcept -> std::expected<Tag, Error>;
-void dump(ByteReader reader, std::size_t indent = 0);
+[[nodiscard]] auto skip_field(ByteReader& reader, WireType type) noexcept
+    -> std::expected<void, Error>;
+[[nodiscard]] auto dump(ByteReader reader, std::size_t indent = 0, std::size_t depth = 0)
+    -> std::expected<void, Error>;
 
 } // namespace pb

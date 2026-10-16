@@ -1,0 +1,16 @@
+# Third-Party Notices
+
+## enchantum
+- Location: `include/enchantum/`
+- Upstream: https://github.com/ZXShady/enchantum
+- Note: Vendored snapshot, not a git submodule.
+
+## glaze
+- Location: `third_party/glaze`
+- Upstream: https://github.com/stephenberry/glaze.git
+- Note: Git submodule.
+
+## libdeflate
+- Location: `third_party/libdeflate`
+- Upstream: https://github.com/ebiggers/libdeflate.git
+- Note: Git submodule.
