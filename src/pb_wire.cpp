@@ -66,7 +66,7 @@ auto read_tag(ByteReader& reader) noexcept -> std::expected<Tag, Error> {
     auto field_number = static_cast<std::uint32_t>(fn);
     auto wire_raw = static_cast<std::uint8_t>(*raw & 0x07);
 
-    WireType wire_type;
+    WireType wire_type{};
     switch (wire_raw) {
         case 0:
             wire_type = WireType::Varint;

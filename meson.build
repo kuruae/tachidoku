@@ -21,11 +21,20 @@ extra_warnings = [
   '-Wcast-align',
   '-Wnull-dereference',
   '-Wno-interference-size',
+  '-Wsign-conversion',
+  '-Wdouble-promotion',
 ]
 
 add_project_arguments(
   cpp_compiler.get_supported_arguments(extra_warnings),
   language: 'cpp',
+)
+
+enchantum_dep = declare_dependency(
+  include_directories: include_directories(
+    'third_party/enchantum/include',
+    is_system: true,
+  ),
 )
 
 glaze_dep = declare_dependency(
@@ -83,6 +92,7 @@ executable(
   src_files,
   include_directories: inc,
   dependencies: [
+    enchantum_dep,
     glaze_dep,
     libdeflate_dep,
   ],
