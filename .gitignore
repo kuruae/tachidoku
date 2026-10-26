@@ -73,6 +73,7 @@ Testing/
 
 # tool output / dump artifacts
 my_dump.txt
+backup.pb
 protoc.txt
 *.pb
 *.aid
