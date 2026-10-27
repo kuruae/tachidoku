@@ -2,6 +2,7 @@
  * DISCLAIMER
  * This test file's writing was LLM-driven but human reviewed (by myself, of course).
  */
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-#include "pb_wire.hpp"
+#include "pb/wire.hpp"
 
 using namespace std::literals::string_view_literals;
 
@@ -278,7 +279,7 @@ void test_fixed32_float_decoding() {
         auto buf = make_bytes({0x00, 0x00, 0x80, 0x3F});
         {
             pb::ByteReader r1{buf};
-            auto val = r1.read_fixed32();
+            auto val = r1.read_fixed<std::uint32_t>();
             REQUIRE(val.has_value());
             CHECK_EQ(*val, 0x3F800000u);
             CHECK(r1.empty());
@@ -349,7 +350,7 @@ void test_fixed32_float_decoding() {
 
         for (const auto& b : trunc_buffers) {
             pb::ByteReader reader{b};
-            auto val = reader.read_fixed32();
+            auto val = reader.read_fixed<std::uint32_t>();
             REQUIRE(!val.has_value());
             CHECK(val.error() == pb::Error::UnexpectedEof);
             CHECK_EQ(reader.remaining().size(), b.size());
@@ -361,7 +362,7 @@ void test_read_fixed64() {
     {
         auto buf = make_bytes({0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01});
         pb::ByteReader reader{buf};
-        auto val = reader.read_fixed64();
+        auto val = reader.read_fixed<std::uint64_t>();
         REQUIRE(val.has_value());
         CHECK_EQ(*val, 0x0102030405060708ull);
         CHECK(reader.empty());
@@ -369,7 +370,7 @@ void test_read_fixed64() {
     {
         auto buf = make_bytes({0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07});
         pb::ByteReader reader{buf};
-        auto val = reader.read_fixed64();
+        auto val = reader.read_fixed<std::uint64_t>();
         REQUIRE(!val.has_value());
         CHECK(val.error() == pb::Error::UnexpectedEof);
     }
@@ -534,12 +535,12 @@ void test_read_tag() {
 // Policy: read_byte/read_bytes consume nothing on failure (bounds-check before advancing);
 // read_varint is streaming — bytes consumed before EOF/malformed stay consumed (no backtracking).
 void test_reader_state_after_error() {
-    // read_bytes via read_fixed32 on a 3-byte buffer {0x11,0x22,0x33} -> UnexpectedEof AND
+    // read_bytes via read_fixed<std::uint32_t> on a 3-byte buffer {0x11,0x22,0x33} -> UnexpectedEof AND
     // remaining().size()==3 (no consumption)
     {
         auto buf = make_bytes({0x11, 0x22, 0x33});
         pb::ByteReader reader{buf};
-        auto val = reader.read_fixed32();
+        auto val = reader.read_fixed<std::uint32_t>();
         REQUIRE(!val.has_value());
         CHECK(val.error() == pb::Error::UnexpectedEof);
         CHECK_EQ(reader.remaining().size(), 3zu);

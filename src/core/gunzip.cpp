@@ -1,16 +1,14 @@
-#include "gunzip.hpp"
+#include "core/gunzip.hpp"
 
 #include <libdeflate.h>
 #include <memory>
 
-#include "limits.hpp"
+#include "core/limits.hpp"
 
 namespace gunzip {
 
 struct DecompressorDeleter {
-    void operator()(libdeflate_decompressor* d) const noexcept {
-        libdeflate_free_decompressor(d);
-    }
+    void operator()(libdeflate_decompressor* d) const noexcept { libdeflate_free_decompressor(d); }
 };
 
 using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDeleter>;

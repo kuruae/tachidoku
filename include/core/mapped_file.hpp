@@ -34,18 +34,14 @@ struct MappedFile {
         return *this;
     }
 
-    [[nodiscard]] operator std::span<const std::byte>() const noexcept {
-        return bytes();
-    }
+    [[nodiscard]] operator std::span<const std::byte>() const noexcept { return bytes(); }
 
     [[nodiscard]] static auto open(const path& path) -> std::expected<MappedFile, MmapError>;
 
     [[nodiscard]] auto bytes() const noexcept -> std::span<const std::byte> {
         return {data_, size_};
     }
-    [[nodiscard]] auto size() const noexcept -> std::size_t {
-        return size_;
-    }
+    [[nodiscard]] auto size() const noexcept -> std::size_t { return size_; }
 
 private:
     auto reset() noexcept -> void;

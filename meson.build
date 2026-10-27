@@ -82,9 +82,11 @@ inc = include_directories('include')
 
 src_files = files(
   'src/main.cpp',
-  'src/mapped_file.cpp',
-  'src/gunzip.cpp',
-  'src/pb_wire.cpp',
+  'src/core/mapped_file.cpp',
+  'src/core/gunzip.cpp',
+  'src/pb/wire.cpp',
+  'src/pb/dump.cpp',
+  # 'src/formats/mihon/backup.cpp',
 )
 
 executable(
@@ -101,7 +103,7 @@ executable(
 
 pb_test = executable(
   'pb_wire_test',
-  files('tests/pb_wire_test.cpp', 'src/pb_wire.cpp'),
+  files('tests/pb_wire_test.cpp', 'src/pb/wire.cpp'),
   include_directories: inc,
 )
 test('pb_wire', pb_test)

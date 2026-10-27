@@ -7,10 +7,11 @@
 #include <string_view>
 #include <type_traits>
 
-#include "debug_utils.hpp"
-#include "gunzip.hpp"
-#include "mapped_file.hpp"
-#include "pb_wire.hpp"
+#include "core/debug_utils.hpp"
+#include "core/gunzip.hpp"
+#include "core/mapped_file.hpp"
+#include "pb/dump.hpp"
+#include "pb/wire.hpp"
 
 using namespace std::literals::string_view_literals;
 using namespace std::filesystem;
