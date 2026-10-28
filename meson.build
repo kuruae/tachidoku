@@ -86,7 +86,7 @@ src_files = files(
   'src/core/gunzip.cpp',
   'src/pb/wire.cpp',
   'src/pb/dump.cpp',
-  # 'src/formats/mihon/backup.cpp',
+  'src/formats/mihon/backup.cpp',
 )
 
 executable(
@@ -107,6 +107,13 @@ pb_test = executable(
   include_directories: inc,
 )
 test('pb_wire', pb_test)
+
+mihon_test = executable(
+  'mihon_backup_test',
+  files('tests/mihon_backup_test.cpp', 'src/formats/mihon/backup.cpp', 'src/pb/wire.cpp'),
+  include_directories: inc,
+)
+test('mihon_backup', mihon_test)
 
 mapped_file_test = executable(
   'mapped_file_test',
