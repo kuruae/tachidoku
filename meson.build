@@ -108,3 +108,18 @@ pb_test = executable(
 )
 test('pb_wire', pb_test)
 
+mapped_file_test = executable(
+  'mapped_file_test',
+  files('tests/mapped_file_test.cpp', 'src/core/mapped_file.cpp'),
+  include_directories: inc,
+)
+test('mapped_file', mapped_file_test)
+
+gunzip_test = executable(
+  'gunzip_test',
+  files('tests/gunzip_test.cpp', 'src/core/gunzip.cpp'),
+  include_directories: inc,
+  dependencies: [libdeflate_dep],
+)
+test('gunzip', gunzip_test)
+

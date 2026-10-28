@@ -20,11 +20,12 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
     if (compressed.empty()) {
         return std::unexpected{Error::EmptyFile};
     }
+    if (compressed.size() < 2 || compressed[0] != std::byte{0x1F} ||
+        compressed[1] != std::byte{0x8B}) {
+        return std::unexpected{Error::InvalidHeader};
+    }
     if (compressed.size() < min_gzip_size) {
         return std::unexpected{Error::InvalidFooter};
-    }
-    if (compressed[0] != std::byte{0x1F} || compressed[1] != std::byte{0x8B}) {
-        return std::unexpected{Error::InvalidHeader};
     }
 
     auto isize_bytes = compressed.last(4);
@@ -49,12 +50,25 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
         return std::unexpected{Error::OutputTooLarge};
     }
 
+    // Theoretical maximum expansion ratio for DEFLATE is 1032:1 (RFC 1951).
+    constexpr auto max_expansion_ratio = 1032zu;
+    constexpr auto slack = 4096zu;
+    if (static_cast<std::size_t>(*isize) > compressed.size() * max_expansion_ratio + slack) {
+        return std::unexpected{Error::CorruptedData};
+    }
+
     DecompressorPtr decompressor(libdeflate_alloc_decompressor());
     if (!decompressor) {
         return std::unexpected{Error::FailedDecompressorAlloc};
     }
 
-    std::vector<std::byte> output(*isize);
+    std::vector<std::byte> output;
+    try {
+        output.resize(*isize);
+    } catch (const std::bad_alloc&) {
+        return std::unexpected{Error::FailedOutputAlloc};
+    }
+
     std::size_t out_nbytes_avail{};
 
     const libdeflate_result result = libdeflate_gzip_decompress(decompressor.get(),

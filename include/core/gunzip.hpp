@@ -12,6 +12,7 @@ enum struct Error {
     EmptyFile,
     CorruptedData,
     FailedDecompressorAlloc,
+    FailedOutputAlloc,
     InputTooLarge,
     OutputTooLarge,
 };

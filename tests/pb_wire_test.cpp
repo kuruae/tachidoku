@@ -1,8 +1,3 @@
-/*
- * DISCLAIMER
- * This test file's writing was LLM-driven but human reviewed (by myself, of course).
- */
-
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -535,8 +530,8 @@ void test_read_tag() {
 // Policy: read_byte/read_bytes consume nothing on failure (bounds-check before advancing);
 // read_varint is streaming — bytes consumed before EOF/malformed stay consumed (no backtracking).
 void test_reader_state_after_error() {
-    // read_bytes via read_fixed<std::uint32_t> on a 3-byte buffer {0x11,0x22,0x33} -> UnexpectedEof AND
-    // remaining().size()==3 (no consumption)
+    // read_bytes via read_fixed<std::uint32_t> on a 3-byte buffer {0x11,0x22,0x33} -> UnexpectedEof
+    // AND remaining().size()==3 (no consumption)
     {
         auto buf = make_bytes({0x11, 0x22, 0x33});
         pb::ByteReader reader{buf};

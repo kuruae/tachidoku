@@ -6,8 +6,6 @@
 #include <string_view>
 #include <utility>
 
-using namespace std::filesystem;
-
 enum struct MmapError {
     OpenFailed,
     StatFailed,
@@ -36,7 +34,8 @@ struct MappedFile {
 
     [[nodiscard]] operator std::span<const std::byte>() const noexcept { return bytes(); }
 
-    [[nodiscard]] static auto open(const path& path) -> std::expected<MappedFile, MmapError>;
+    [[nodiscard]] static auto open(const std::filesystem::path& path)
+        -> std::expected<MappedFile, MmapError>;
 
     [[nodiscard]] auto bytes() const noexcept -> std::span<const std::byte> {
         return {data_, size_};

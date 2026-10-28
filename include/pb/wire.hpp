@@ -103,15 +103,9 @@ public:
 
     [[nodiscard]] auto read_len_bytes() noexcept
         -> std::expected<std::span<const std::byte>, Error> {
-        auto len = read_varint();
-        if (!len)
-            return std::unexpected{len.error()};
-
-        if (*len > std::numeric_limits<std::size_t>::max()) {
-            return std::unexpected{Error::UnexpectedEof};
-        }
-
-        return read_bytes(static_cast<std::size_t>(*len));
+        return read_varint()
+            .and_then(to_size)
+            .and_then([this](std::size_t len) { return read_bytes(len); });
     }
 
     [[nodiscard]] auto read_string() -> std::expected<std::string, Error> {
@@ -123,11 +117,9 @@ public:
     // caller must have just read a LengthDelimited tag
     // returned view aliases the reader's underlying buffer (valid while that buffer is alive)
     [[nodiscard]] auto read_string_view() noexcept -> std::expected<std::string_view, Error> {
-        return read_varint()
-            .and_then([this](auto len) { return read_bytes(static_cast<size_t>(len)); })
-            .transform([](auto bytes) {
-                return std::string_view{reinterpret_cast<const char*>(bytes.data()), bytes.size()};
-            });
+        return read_len_bytes().transform([](std::span<const std::byte> bytes) {
+            return std::string_view{reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+        });
     }
 
 private:
