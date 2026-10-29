@@ -1,7 +1,3 @@
-/*
- * DISCLAIMER
- * This test file's writing was LLM-driven but human reviewed (by myself, of course).
- */
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
