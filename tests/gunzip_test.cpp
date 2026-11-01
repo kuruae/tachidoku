@@ -10,43 +10,9 @@
 
 #include "core/gunzip.hpp"
 #include "core/limits.hpp"
+#include "test_helpers.hpp"
 
 namespace {
-
-int g_failures = 0;
-
-#define CHECK(cond)                                                                                \
-    do {                                                                                           \
-        if (!(cond)) {                                                                             \
-            std::println(stderr, "FAIL: {} at {}:{}", #cond, __FILE__, __LINE__);                  \
-            ++g_failures;                                                                          \
-        }                                                                                          \
-    } while (false)
-
-#define REQUIRE(cond)                                                                              \
-    do {                                                                                           \
-        if (!(cond)) {                                                                             \
-            std::println(stderr, "FAIL (FATAL): {} at {}:{}", #cond, __FILE__, __LINE__);          \
-            ++g_failures;                                                                          \
-            return;                                                                                \
-        }                                                                                          \
-    } while (false)
-
-#define CHECK_EQ(actual, expected)                                                                 \
-    do {                                                                                           \
-        auto act_val = (actual);                                                                   \
-        auto exp_val = (expected);                                                                 \
-        if (act_val != exp_val) {                                                                  \
-            std::println(stderr,                                                                   \
-                         "FAIL: expected {} == {}, got {} at {}:{}",                               \
-                         #actual,                                                                  \
-                         #expected,                                                                \
-                         act_val,                                                                  \
-                         __FILE__,                                                                 \
-                         __LINE__);                                                                \
-            ++g_failures;                                                                          \
-        }                                                                                          \
-    } while (false)
 
 struct CompressorDeleter {
     void operator()(libdeflate_compressor* c) const noexcept { libdeflate_free_compressor(c); }
@@ -135,7 +101,7 @@ void test_valid_round_trip() {
     for (std::size_t i = 0; i < input.size(); ++i) {
         if ((*decompressed)[i] != input[i]) {
             std::println(stderr, "FAIL: byte mismatch at {}", i);
-            ++g_failures;
+            ++test::g_failures;
             break;
         }
     }
@@ -221,10 +187,10 @@ int main() {
     test_absurd_isize_expansion_guard();
     test_isize_larger_than_max_uncompressed();
 
-    if (g_failures == 0) {
+    if (test::g_failures == 0) {
         std::println("All gunzip tests passed!");
     } else {
-        std::println(stderr, "{} gunzip tests failed!", g_failures);
+        std::println(stderr, "{} gunzip tests failed!", test::g_failures);
     }
-    return g_failures;
+    return test::exit_code();
 }

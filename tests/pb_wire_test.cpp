@@ -7,45 +7,11 @@
 #include <vector>
 
 #include "pb/wire.hpp"
+#include "test_helpers.hpp"
 
 using namespace std::literals::string_view_literals;
 
 namespace {
-
-int g_failures = 0;
-
-#define CHECK(cond)                                                                                \
-    do {                                                                                           \
-        if (!(cond)) {                                                                             \
-            std::println(stderr, "FAIL: {} at {}:{}", #cond, __FILE__, __LINE__);                  \
-            ++g_failures;                                                                          \
-        }                                                                                          \
-    } while (false)
-
-#define REQUIRE(cond)                                                                              \
-    do {                                                                                           \
-        if (!(cond)) {                                                                             \
-            std::println(stderr, "FAIL: {} at {}:{}", #cond, __FILE__, __LINE__);                  \
-            ++g_failures;                                                                          \
-            return;                                                                                \
-        }                                                                                          \
-    } while (false)
-
-#define CHECK_EQ(actual, expected)                                                                 \
-    do {                                                                                           \
-        auto act_val = (actual);                                                                   \
-        auto exp_val = (expected);                                                                 \
-        if (act_val != exp_val) {                                                                  \
-            std::println(stderr,                                                                   \
-                         "FAIL: expected {} == {}, got {} at {}:{}",                               \
-                         #actual,                                                                  \
-                         #expected,                                                                \
-                         act_val,                                                                  \
-                         __FILE__,                                                                 \
-                         __LINE__);                                                                \
-            ++g_failures;                                                                          \
-        }                                                                                          \
-    } while (false)
 
 auto make_bytes(std::initializer_list<std::uint8_t> bytes) -> std::vector<std::byte> {
     std::vector<std::byte> result;
@@ -581,10 +547,10 @@ int main() {
     test_read_tag();
     test_reader_state_after_error();
 
-    if (g_failures == 0) {
+    if (test::g_failures == 0) {
         std::println("All pb_wire unit tests passed.");
     } else {
-        std::println(stderr, "pb_wire unit tests FAILED with {} failure(s).", g_failures);
+        std::println(stderr, "pb_wire unit tests FAILED with {} failure(s).", test::g_failures);
     }
-    return g_failures == 0 ? 0 : 1;
+    return test::exit_code();
 }

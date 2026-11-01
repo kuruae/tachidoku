@@ -8,39 +8,9 @@
 
 #include "formats/mihon/backup.hpp"
 #include "pb/wire.hpp"
+#include "test_helpers.hpp"
 
 namespace {
-
-int g_failures = 0;
-
-#define REQUIRE(cond)                                                                              \
-    do {                                                                                           \
-        if (!(cond)) {                                                                             \
-            std::println(                                                                          \
-                stderr, "FAIL (FATAL): {}:{} - REQUIRE({}) failed", __FILE__, __LINE__, #cond);    \
-            ++g_failures;                                                                          \
-            return;                                                                                \
-        }                                                                                          \
-    } while (0)
-
-#define CHECK(cond)                                                                                \
-    do {                                                                                           \
-        if (!(cond)) {                                                                             \
-            std::println(stderr, "FAIL: {}:{} - CHECK({}) failed", __FILE__, __LINE__, #cond);     \
-            ++g_failures;                                                                          \
-        }                                                                                          \
-    } while (0)
-
-#define CHECK_EQ(actual, expected)                                                                 \
-    do {                                                                                           \
-        auto _a = (actual);                                                                        \
-        auto _e = (expected);                                                                      \
-        if (_a != _e) {                                                                            \
-            std::println(                                                                          \
-                stderr, "FAIL: {}:{} - {} != {}", __FILE__, __LINE__, #actual, #expected);         \
-            ++g_failures;                                                                          \
-        }                                                                                          \
-    } while (0)
 
 // Helpers to encode protobuf wire items for test fixtures
 void encode_varint(std::vector<std::byte>& out, std::uint64_t val) {
@@ -219,6 +189,24 @@ void test_category_and_source_parser() {
         CHECK_EQ(cat.order, 1);
         CHECK_EQ(cat.id, 42);
         CHECK_EQ(cat.flags, 7);
+    }
+    // Modern category with order=0 and absent id (wire field 3 omitted, order 2 omitted as 0)
+    {
+        std::vector<std::byte> cat_wire;
+        encode_string_field(cat_wire, 1, "Default");
+
+        std::vector<std::byte> backup_wire;
+        encode_submessage_field(backup_wire, 2, cat_wire);
+
+        auto b = mihon::parse_backup(backup_wire);
+        REQUIRE(b.has_value());
+        REQUIRE(b->backup_categories.size() == 1);
+
+        const auto& cat = b->backup_categories[0];
+        CHECK_EQ(cat.name, "Default");
+        CHECK_EQ(cat.order, 0);
+        CHECK_EQ(cat.id, 0);
+        CHECK_EQ(cat.flags, 0);
     }
     // Source
     {
@@ -405,10 +393,10 @@ int main() {
     test_manga_parser_full();
     test_backup_root_parser();
 
-    if (g_failures == 0) {
+    if (test::g_failures == 0) {
         std::println("All mihon backup tests passed!");
     } else {
-        std::println(stderr, "{} tests failed!", g_failures);
+        std::println(stderr, "{} tests failed!", test::g_failures);
     }
-    return g_failures;
+    return test::exit_code();
 }

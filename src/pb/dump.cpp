@@ -41,16 +41,14 @@ auto dump(ByteReader reader, std::size_t indent, std::size_t depth) -> std::expe
         return std::unexpected{Error::MaxDepthExceeded};
     }
 
-    const std::string pad(indent, ' ');
-
     while (!reader.empty()) {
         auto tag = read_tag(reader);
         if (!tag) {
-            std::println(stderr, "{}!! tag read failed", pad);
+            std::println(stderr, "{:{}}!! tag read failed", "", indent);
             return std::unexpected{tag.error()};
         }
 
-        std::print(stderr, "{}field {}: ", pad, tag->field_number);
+        std::print(stderr, "{:{}}field {}: ", "", indent, tag->field_number);
 
         switch (tag->wire_type) {
             case WireType::Varint: {
@@ -118,7 +116,7 @@ auto dump(ByteReader reader, std::size_t indent, std::size_t depth) -> std::expe
                     if (!res) {
                         return res;
                     }
-                    std::println(stderr, "{}}}", pad);
+                    std::println(stderr, "{:{}}}}", "", indent);
                 } else if (is_printable_ascii(*bytes)) {
                     std::string_view sv{reinterpret_cast<const char*>(bytes->data()),
                                         bytes->size()};
