@@ -130,3 +130,12 @@ gunzip_test = executable(
 )
 test('gunzip', gunzip_test)
 
+core_time_test = executable(
+  'core_time_test',
+  files('tests/core_time_test.cpp'),
+  include_directories: inc,
+)
+test('core_time', core_time_test)
+
+
+
