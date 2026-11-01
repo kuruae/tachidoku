@@ -71,7 +71,7 @@ struct Source {
 struct Manga {
     std::int64_t source = 0;                  // = 1
     std::string url;                          // = 2
-    std::string title = {};                   // = 3
+    std::string title;                        // = 3
     std::optional<std::string> artist;        // = 4
     std::optional<std::string> author;        // = 5
     std::optional<std::string> description;   // = 6
@@ -97,7 +97,7 @@ struct Manga {
     std::optional<std::int64_t> favorite_modified_at; // = 107
     std::vector<std::string> excluded_scanlators;     // = 108
     std::optional<std::int64_t> version;              // = 109 (legacy sync artifact)
-    std::string notes = {};                           // = 110
+    std::string notes;                                // = 110
     bool initialized = false;                         // = 111
     std::vector<std::byte> memo;                      // = 112
     std::int64_t next_update = 0;                     // = 113

@@ -87,6 +87,7 @@ src_files = files(
   'src/pb/wire.cpp',
   'src/pb/dump.cpp',
   'src/formats/mihon/backup.cpp',
+  'src/formats/mihon/to_ir.cpp',
 )
 
 executable(
@@ -129,6 +130,13 @@ gunzip_test = executable(
   dependencies: [libdeflate_dep],
 )
 test('gunzip', gunzip_test)
+
+to_ir_test = executable(
+  'to_ir_test',
+  files('tests/to_ir_test.cpp', 'src/formats/mihon/to_ir.cpp'),
+  include_directories: inc,
+)
+test('to_ir', to_ir_test)
 
 core_time_test = executable(
   'core_time_test',
