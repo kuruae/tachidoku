@@ -147,3 +147,11 @@ test('core_time', core_time_test)
 
 
 
+
+aidoku_backup_test = executable(
+  'aidoku_backup_test',
+  files('tests/aidoku_backup_test.cpp'),
+  include_directories: inc,
+  dependencies: [glaze_dep],
+)
+test('aidoku_backup', aidoku_backup_test)
