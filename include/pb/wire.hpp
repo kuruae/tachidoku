@@ -103,9 +103,8 @@ public:
 
     [[nodiscard]] auto read_len_bytes() noexcept
         -> std::expected<std::span<const std::byte>, Error> {
-        return read_varint()
-            .and_then(to_size)
-            .and_then([this](std::size_t len) { return read_bytes(len); });
+        return read_varint().and_then(to_size).and_then(
+            [this](std::size_t len) { return read_bytes(len); });
     }
 
     [[nodiscard]] auto read_string() -> std::expected<std::string, Error> {

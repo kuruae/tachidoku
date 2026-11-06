@@ -6,6 +6,8 @@
 #include <string_view>
 #include <utility>
 
+namespace core {
+
 enum struct MmapError {
     OpenFailed,
     StatFailed,
@@ -48,3 +50,5 @@ private:
     const std::byte* data_{};
     std::size_t size_{};
 };
+
+} // namespace core

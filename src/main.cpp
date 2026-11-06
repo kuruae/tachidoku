@@ -7,7 +7,6 @@
 #include <string_view>
 #include <type_traits>
 
-#include "core/debug_utils.hpp"
 #include "core/gunzip.hpp"
 #include "core/mapped_file.hpp"
 #include "pb/dump.hpp"
@@ -97,7 +96,7 @@ auto main(int argc, char* argv[]) -> int {
         return 1;
     }
 
-    auto mapped_input = MappedFile::open(options->input_path);
+    auto mapped_input = core::MappedFile::open(options->input_path);
     if (!mapped_input) {
         return report_error(mapped_input.error());
     }

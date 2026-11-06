@@ -12,6 +12,8 @@
 #include "core/mapped_file.hpp"
 #include "test_helpers.hpp"
 
+using namespace core;
+
 namespace {
 
 struct TempFile {

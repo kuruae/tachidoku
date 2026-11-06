@@ -19,8 +19,9 @@ struct Context {
     }
 };
 
-[[nodiscard]] auto to_publishing_status(std::int32_t status, Context& ctx,
-                                       std::string_view manga_title) -> ir::PublishingStatus {
+[[nodiscard]] auto to_publishing_status(std::int32_t status,
+                                        Context& ctx,
+                                        std::string_view manga_title) -> ir::PublishingStatus {
     switch (status) {
         case 1:
             return ir::PublishingStatus::Ongoing;
@@ -44,9 +45,9 @@ struct Context {
     }
 }
 
-[[nodiscard]] auto to_viewer(std::int32_t viewer_raw, Context& ctx,
-                             std::string_view manga_title) -> ir::Viewer {
-    // Mask out orientation / reading tweak flags, keeping the lower 3 bits
+[[nodiscard]] auto to_viewer(std::int32_t viewer_raw, Context& ctx, std::string_view manga_title)
+    -> ir::Viewer {
+    // Mihon only uses the three last bits to determine the viewer
     const auto mode = viewer_raw & 0x07;
     switch (mode) {
         case 0:
@@ -67,7 +68,8 @@ struct Context {
     }
 }
 
-[[nodiscard]] auto to_tracker_service(std::int32_t sync_id, Context& ctx,
+[[nodiscard]] auto to_tracker_service(std::int32_t sync_id,
+                                      Context& ctx,
                                       std::string_view track_title) -> ir::TrackerService {
     switch (sync_id) {
         case 1:
@@ -138,6 +140,7 @@ struct Context {
 
 [[nodiscard]] auto to_history(mihon::History& h) -> ir::HistoryEntry {
     ir::HistoryEntry out{};
+
     out.chapter_id = std::move(h.url);
     out.date_read = core::from_epoch_ms(h.last_read);
     out.read_duration = h.read_duration;
@@ -146,6 +149,7 @@ struct Context {
 
 [[nodiscard]] auto to_category(mihon::Category& cat) -> ir::Category {
     ir::Category out{};
+
     out.name = std::move(cat.name);
     out.order = cat.order;
     return out;
@@ -153,6 +157,7 @@ struct Context {
 
 [[nodiscard]] auto to_source(mihon::Source& src) -> ir::Source {
     ir::Source out{};
+
     out.id = std::to_string(src.source_id);
     out.name = std::move(src.name);
     out.format = ir::BackupFormat::Tachiyomi;

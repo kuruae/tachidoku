@@ -13,8 +13,7 @@ namespace core {
     return ms / 1000;
 }
 
-[[nodiscard]] constexpr auto from_epoch_s(std::int64_t s) noexcept
-    -> std::optional<std::int64_t> {
+[[nodiscard]] constexpr auto from_epoch_s(std::int64_t s) noexcept -> std::optional<std::int64_t> {
     if (s <= 0) {
         return std::nullopt;
     }

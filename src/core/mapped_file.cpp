@@ -5,6 +5,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+namespace core {
+
 MappedFile::MappedFile(const std::byte* data, std::size_t size) noexcept
     : data_(data), size_(size) {}
 
@@ -45,3 +47,5 @@ auto MappedFile::open(const std::filesystem::path& path) -> std::expected<Mapped
 
     return MappedFile(static_cast<const std::byte*>(addr), size);
 }
+
+} // namespace core

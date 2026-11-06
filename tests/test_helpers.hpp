@@ -14,6 +14,8 @@ template <typename T>
 auto format_val(const T& val) {
     if constexpr (std::is_same_v<T, std::byte>) {
         return static_cast<std::uint32_t>(static_cast<std::uint8_t>(val));
+    } else if constexpr (std::is_pointer_v<T>) {
+        return static_cast<const void*>(val);
     } else if constexpr (std::is_enum_v<T>) {
         return static_cast<std::int64_t>(static_cast<std::underlying_type_t<T>>(val));
     } else {
@@ -50,15 +52,14 @@ inline auto exit_code() noexcept -> int {
         auto _a = (actual);                                                                        \
         auto _e = (expected);                                                                      \
         if (_a != _e) {                                                                            \
-            std::println(                                                                          \
-                stderr,                                                                            \
-                "FAIL: {}:{} - {} != {} (got {}, expected {})",                                    \
-                __FILE__,                                                                          \
-                __LINE__,                                                                          \
-                #actual,                                                                           \
-                #expected,                                                                         \
-                ::test::format_val(_a),                                                            \
-                ::test::format_val(_e));                                                           \
+            std::println(stderr,                                                                   \
+                         "FAIL: {}:{} - {} != {} (got {}, expected {})",                           \
+                         __FILE__,                                                                 \
+                         __LINE__,                                                                 \
+                         #actual,                                                                  \
+                         #expected,                                                                \
+                         ::test::format_val(_a),                                                   \
+                         ::test::format_val(_e));                                                  \
             ++::test::g_failures;                                                                  \
         }                                                                                          \
     } while (0)
