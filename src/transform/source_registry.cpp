@@ -1,0 +1,289 @@
+#include "transform/source_registry.hpp"
+
+#include <charconv>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+
+#include "source_tables.hpp"
+
+namespace transform {
+namespace {
+
+[[nodiscard]] auto trim_trailing_slashes(std::string_view s) noexcept -> std::string_view {
+    while (!s.empty() && s.back() == '/') {
+        s.remove_suffix(1);
+    }
+    return s;
+}
+
+[[nodiscard]] auto last_path_segment(std::string_view url) noexcept -> std::string_view {
+    url = trim_trailing_slashes(url);
+    const auto pos = url.rfind('/');
+    if (pos != std::string_view::npos) {
+        return url.substr(pos + 1);
+    }
+    return url;
+}
+
+[[nodiscard]] auto extract_prefix_digits(std::string_view str) noexcept -> std::string_view {
+    std::size_t len = 0;
+    while (len < str.size() && (str[len] >= '0' && str[len] <= '9')) {
+        ++len;
+    }
+    return str.substr(0, len);
+}
+
+// MangaDex: bare UUID from last path component
+[[nodiscard]] auto mangadex_manga_id(std::string_view url) -> std::string {
+    return std::string(last_path_segment(url));
+}
+
+[[nodiscard]] auto mangadex_chapter_id(std::string_view url) -> std::string {
+    return std::string(last_path_segment(url));
+}
+
+// MangaPlus: extract digits after titles/ or viewer/
+[[nodiscard]] auto mangaplus_manga_id(std::string_view url) -> std::string {
+    const auto pos = url.find("titles/");
+    if (pos != std::string_view::npos) {
+        const auto digits = extract_prefix_digits(url.substr(pos + 7));
+        if (!digits.empty()) {
+            return std::string(digits);
+        }
+    }
+    return std::string(url);
+}
+
+[[nodiscard]] auto mangaplus_chapter_id(std::string_view url) -> std::string {
+    const auto pos = url.find("viewer/");
+    if (pos != std::string_view::npos) {
+        const auto digits = extract_prefix_digits(url.substr(pos + 7));
+        if (!digits.empty()) {
+            return std::string(digits);
+        }
+    }
+    return std::string(url);
+}
+
+// MangaFire:
+// Manga: last component; if '.' in last, take after '.'; else if '-' in last, take before '-'
+[[nodiscard]] auto mangafire_manga_id(std::string_view url) -> std::string {
+    const auto last = last_path_segment(url);
+    const auto dot_pos = last.rfind('.');
+    if (dot_pos != std::string_view::npos) {
+        return std::string(last.substr(dot_pos + 1));
+    }
+    const auto dash_pos = last.find('-');
+    if (dash_pos != std::string_view::npos) {
+        return std::string(last.substr(0, dash_pos));
+    }
+    return std::string(last);
+}
+
+// Chapter: digits before '-' in last path component
+[[nodiscard]] auto mangafire_chapter_id(std::string_view url) -> std::string {
+    const auto last = last_path_segment(url);
+    const auto digits = extract_prefix_digits(last);
+    if (!digits.empty() && digits.size() < last.size() && last[digits.size()] == '-') {
+        return std::string(digits);
+    }
+    return std::string(last);
+}
+
+// Comix:
+[[nodiscard]] auto comix_extract_slug(std::string_view url) noexcept -> std::string_view {
+    const auto tpos = url.find("title/");
+    if (tpos != std::string_view::npos) {
+        auto slug = url.substr(tpos + 6);
+        const auto slash_pos = slug.find('/');
+        if (slash_pos != std::string_view::npos) {
+            slug = slug.substr(0, slash_pos);
+        }
+        return slug;
+    }
+    while (!url.empty() && url.front() == '/') {
+        url.remove_prefix(1);
+    }
+    return trim_trailing_slashes(url);
+}
+
+[[nodiscard]] auto comix_manga_id(std::string_view url) -> std::string {
+    const auto slug = comix_extract_slug(url);
+    const auto dash = slug.find('-');
+    if (dash != std::string_view::npos) {
+        return std::string(slug.substr(0, dash));
+    }
+    return std::string(slug);
+}
+
+[[nodiscard]] auto comix_chapter_id(std::string_view url) -> std::string {
+    const auto last = last_path_segment(url);
+    const auto digits = extract_prefix_digits(last);
+    if (!digits.empty() && digits.size() < last.size() && last[digits.size()] == '-') {
+        return std::string(digits);
+    }
+    return std::string(last);
+}
+
+// Slug last segment (AsuraScans, Read Comics Online)
+[[nodiscard]] auto slug_id(std::string_view url) -> std::string {
+    return std::string(last_path_segment(url));
+}
+
+// Identity
+[[nodiscard]] auto identity_id(std::string_view url) -> std::string {
+    return std::string(url);
+}
+
+// MangaDot: manga id is identity; chapter id extracts "id" from JSON
+[[nodiscard]] auto mangadot_chapter_id(std::string_view url) -> std::string {
+    const auto pos = url.find("\"id\"");
+    if (pos != std::string_view::npos) {
+        auto idx = pos + 4;
+        while (idx < url.size() && (url[idx] == ' ' || url[idx] == ':')) {
+            ++idx;
+        }
+        if (idx < url.size() && url[idx] == '"') {
+            ++idx;
+            const auto end_pos = url.find('"', idx);
+            if (end_pos != std::string_view::npos) {
+                return std::string(url.substr(idx, end_pos - idx));
+            }
+        } else {
+            const auto start_pos = idx;
+            while (idx < url.size() && ((url[idx] >= '0' && url[idx] <= '9') || url[idx] == '-')) {
+                ++idx;
+            }
+            if (idx > start_pos) {
+                return std::string(url.substr(start_pos, idx - start_pos));
+            }
+        }
+    }
+    return std::string(url);
+}
+
+inline constexpr SourceRule RULES[] = {
+    {
+        .name = "MangaDex",
+        .aidoku_id = "multi.mangadex",
+        .tachi_source_ids = tables::MANGADEX_IDS,
+        .normalize_manga_id = mangadex_manga_id,
+        .normalize_chapter_id = mangadex_chapter_id,
+    },
+    {
+        .name = "MangaPlus",
+        .aidoku_id = "multi.mangaplus",
+        .tachi_source_ids = tables::MANGAPLUS_IDS,
+        .normalize_manga_id = mangaplus_manga_id,
+        .normalize_chapter_id = mangaplus_chapter_id,
+    },
+    {
+        .name = "MangaFire",
+        .aidoku_id = "multi.mangafire",
+        .tachi_source_ids = tables::MANGAFIRE_IDS,
+        .normalize_manga_id = mangafire_manga_id,
+        .normalize_chapter_id = mangafire_chapter_id,
+    },
+    {
+        .name = "Comix",
+        .aidoku_id = "en.comix",
+        .tachi_source_ids = tables::COMIX_IDS,
+        .normalize_manga_id = comix_manga_id,
+        .normalize_chapter_id = comix_chapter_id,
+    },
+    {
+        .name = "AsuraScans",
+        .aidoku_id = "en.asurascans",
+        .tachi_source_ids = tables::ASURASCANS_IDS,
+        .normalize_manga_id = slug_id,
+        .normalize_chapter_id = slug_id,
+    },
+    {
+        .name = "Mangakakalot",
+        .aidoku_id = "en.mangakakalot",
+        .tachi_source_ids = tables::MANGAKAKALOT_IDS,
+        .normalize_manga_id = identity_id,
+        .normalize_chapter_id = identity_id,
+    },
+    {
+        .name = "TCB Scans",
+        .aidoku_id = "en.tcbscans",
+        .tachi_source_ids = tables::TCBSCANS_IDS,
+        .normalize_manga_id = identity_id,
+        .normalize_chapter_id = identity_id,
+    },
+    {
+        .name = "Weeb Central",
+        .aidoku_id = "en.weebcentral",
+        .tachi_source_ids = tables::WEEBCENTRAL_IDS,
+        .normalize_manga_id = identity_id,
+        .normalize_chapter_id = identity_id,
+    },
+    {
+        .name = "BatCave",
+        .aidoku_id = "en.batcave",
+        .tachi_source_ids = tables::BATCAVE_IDS,
+        .normalize_manga_id = identity_id,
+        .normalize_chapter_id = identity_id,
+    },
+    {
+        .name = "Read Comics Online",
+        .aidoku_id = "en.readcomicsonline",
+        .tachi_source_ids = tables::READCOMICSONLINE_IDS,
+        .normalize_manga_id = slug_id,
+        .normalize_chapter_id = slug_id,
+    },
+    {
+        .name = "MangaDot",
+        .aidoku_id = "multi.mangadotnet",
+        .tachi_source_ids = tables::MANGADOT_IDS,
+        .normalize_manga_id = identity_id,
+        .normalize_chapter_id = mangadot_chapter_id,
+    },
+};
+
+[[nodiscard]] const std::unordered_map<std::uint64_t, const SourceRule*>& get_id_map() {
+    static const auto map = [] {
+        std::unordered_map<std::uint64_t, const SourceRule*> m;
+        for (const auto& rule : RULES) {
+            for (const auto id : rule.tachi_source_ids) {
+                m[id] = &rule;
+            }
+        }
+        return m;
+    }();
+    return map;
+}
+
+} // namespace
+
+auto find_source_rule(std::uint64_t tachi_source_id) noexcept -> const SourceRule* {
+    const auto& map = get_id_map();
+    const auto it = map.find(tachi_source_id);
+    if (it != map.end()) {
+        return it->second;
+    }
+    return nullptr;
+}
+
+auto find_source_rule(std::string_view source_id_str) noexcept -> const SourceRule* {
+    if (!source_id_str.empty() && source_id_str.front() >= '0' && source_id_str.front() <= '9') {
+        std::uint64_t id = 0;
+        const auto [ptr, ec] =
+            std::from_chars(source_id_str.data(), source_id_str.data() + source_id_str.size(), id);
+        if (ec == std::errc{} && ptr == source_id_str.data() + source_id_str.size()) {
+            return find_source_rule(id);
+        }
+    }
+
+    for (const auto& rule : RULES) {
+        if (rule.aidoku_id == source_id_str) {
+            return &rule;
+        }
+    }
+
+    return nullptr;
+}
+
+} // namespace transform

@@ -163,3 +163,16 @@ aidoku_from_ir_test = executable(
   dependencies: [glaze_dep],
 )
 test('aidoku_from_ir', aidoku_from_ir_test)
+
+source_registry_test = executable(
+  'source_registry_test',
+  files(
+    'tests/source_registry_test.cpp',
+    'src/transform/source_registry.cpp',
+    'src/transform/normalize.cpp',
+    'src/formats/aidoku/from_ir.cpp',
+  ),
+  include_directories: inc,
+  dependencies: [glaze_dep],
+)
+test('source_registry', source_registry_test)
