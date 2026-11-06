@@ -155,3 +155,11 @@ aidoku_backup_test = executable(
   dependencies: [glaze_dep],
 )
 test('aidoku_backup', aidoku_backup_test)
+
+aidoku_from_ir_test = executable(
+  'aidoku_from_ir_test',
+  files('tests/aidoku_from_ir_test.cpp', 'src/formats/aidoku/from_ir.cpp'),
+  include_directories: inc,
+  dependencies: [glaze_dep],
+)
+test('aidoku_from_ir', aidoku_from_ir_test)
