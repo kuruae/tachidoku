@@ -2,7 +2,7 @@
 
 `tachidoku` converts tachiyomi/mihon backups to aidoku backups.
 
-This tool is a toy project I started because I recently switched to Apple and needed an excuse to practice modern C++26 features, and why not learn protobuf, even if existing backup inspection and conversion solutions already exist.
+This tool is a toy project I started because I recently switched to Apple and needed an excuse to practice modern C++, and build a protobuf parser even if existing backup inspection and conversion solutions already exist.
 
 ## Build
 
