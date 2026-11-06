@@ -12,6 +12,8 @@
 #include "core/limits.hpp"
 #include "test_helpers.hpp"
 
+using namespace core;
+
 namespace {
 
 struct CompressorDeleter {

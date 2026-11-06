@@ -25,7 +25,7 @@ auto main(int argc, char* argv[]) -> int {
         return cli::report_error(mapped_input.error());
     }
 
-    auto decompressed = gunzip::decompress(*mapped_input);
+    auto decompressed = core::gunzip::decompress(*mapped_input);
     if (!decompressed) {
         return cli::report_error(decompressed.error());
     }

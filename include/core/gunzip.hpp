@@ -4,7 +4,7 @@
 #include <span>
 #include <vector>
 
-namespace gunzip {
+namespace core::gunzip {
 
 enum struct Error {
     InvalidHeader,
@@ -20,4 +20,4 @@ enum struct Error {
 [[nodiscard]] auto decompress(std::span<const std::byte> compressed) noexcept
     -> std::expected<std::vector<std::byte>, Error>;
 
-} // namespace gunzip
+} // namespace core::gunzip

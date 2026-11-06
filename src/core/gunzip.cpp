@@ -5,7 +5,7 @@
 
 #include "core/limits.hpp"
 
-namespace gunzip {
+namespace core::gunzip {
 
 struct DecompressorDeleter {
     void operator()(libdeflate_decompressor* d) const noexcept { libdeflate_free_decompressor(d); }
@@ -89,4 +89,4 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
     return output;
 }
 
-} // namespace gunzip
+} // namespace core::gunzip
