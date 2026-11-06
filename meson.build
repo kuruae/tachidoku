@@ -82,12 +82,18 @@ inc = include_directories('include')
 
 src_files = files(
   'src/main.cpp',
+  'src/cli/options.cpp',
+  'src/cli/convert.cpp',
+  'src/cli/output.cpp',
   'src/core/mapped_file.cpp',
   'src/core/gunzip.cpp',
   'src/pb/wire.cpp',
   'src/pb/dump.cpp',
   'src/formats/mihon/backup.cpp',
   'src/formats/mihon/to_ir.cpp',
+  'src/formats/aidoku/from_ir.cpp',
+  'src/transform/source_registry.cpp',
+  'src/transform/normalize.cpp',
 )
 
 executable(
@@ -144,9 +150,6 @@ core_time_test = executable(
   include_directories: inc,
 )
 test('core_time', core_time_test)
-
-
-
 
 aidoku_backup_test = executable(
   'aidoku_backup_test',

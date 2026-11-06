@@ -1,0 +1,25 @@
+#pragma once
+
+#include <expected>
+#include <span>
+#include <vector>
+
+#include "cli/options.hpp"
+#include "formats/aidoku/backup.hpp"
+#include "ir/model.hpp"
+#include "pb/wire.hpp"
+#include "transform/normalize.hpp"
+
+namespace cli {
+
+struct ConvertResult {
+    aidoku::Backup backup;
+    transform::NormalizeReport normalize_report;
+    std::vector<ir::Issue> issues;
+};
+
+[[nodiscard]] auto convert_mihon_to_aidoku(std::span<const std::byte> decompressed_input,
+                                           const Options& options)
+    -> std::expected<ConvertResult, pb::Error>;
+
+} // namespace cli
