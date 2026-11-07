@@ -1,11 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <glaze/glaze.hpp>
 #include <optional>
 #include <string>
 #include <vector>
-
-#include <glaze/glaze.hpp>
 
 namespace aidoku {
 
@@ -99,92 +98,131 @@ struct Backup {
 template <>
 struct glz::meta<aidoku::Library> {
     using T = aidoku::Library;
-    static constexpr auto value = object(
-        "lastOpened", &T::last_opened,
-        "lastUpdated", &T::last_updated,
-        "lastRead", &T::last_read,
-        "dateAdded", &T::date_added,
-        "categories", &T::categories,
-        "mangaId", &T::manga_id,
-        "sourceId", &T::source_id
-    );
+    static constexpr auto value = object("lastOpened",
+                                         &T::last_opened,
+                                         "lastUpdated",
+                                         &T::last_updated,
+                                         "lastRead",
+                                         &T::last_read,
+                                         "dateAdded",
+                                         &T::date_added,
+                                         "categories",
+                                         &T::categories,
+                                         "mangaId",
+                                         &T::manga_id,
+                                         "sourceId",
+                                         &T::source_id);
 };
 
 template <>
 struct glz::meta<aidoku::History> {
     using T = aidoku::History;
-    static constexpr auto value = object(
-        "progress", &T::progress,
-        "total", &T::total,
-        "mangaId", &T::manga_id,
-        "chapterId", &T::chapter_id,
-        "completed", &T::completed,
-        "sourceId", &T::source_id,
-        "dateRead", &T::date_read
-    );
+    static constexpr auto value = object("progress",
+                                         &T::progress,
+                                         "total",
+                                         &T::total,
+                                         "mangaId",
+                                         &T::manga_id,
+                                         "chapterId",
+                                         &T::chapter_id,
+                                         "completed",
+                                         &T::completed,
+                                         "sourceId",
+                                         &T::source_id,
+                                         "dateRead",
+                                         &T::date_read);
 };
 
 template <>
 struct glz::meta<aidoku::Manga> {
     using T = aidoku::Manga;
-    static constexpr auto value = object(
-        "id", &T::id,
-        "sourceId", &T::source_id,
-        "title", &T::title,
-        "author", &T::author,
-        "artist", &T::artist,
-        "desc", &T::desc,
-        "tags", &T::tags,
-        "cover", &T::cover,
-        "url", &T::url,
-        "status", &T::status,
-        "nsfw", &T::nsfw,
-        "viewer", &T::viewer
-    );
+    static constexpr auto value = object("id",
+                                         &T::id,
+                                         "sourceId",
+                                         &T::source_id,
+                                         "title",
+                                         &T::title,
+                                         "author",
+                                         &T::author,
+                                         "artist",
+                                         &T::artist,
+                                         "desc",
+                                         &T::desc,
+                                         "tags",
+                                         &T::tags,
+                                         "cover",
+                                         &T::cover,
+                                         "url",
+                                         &T::url,
+                                         "status",
+                                         &T::status,
+                                         "nsfw",
+                                         &T::nsfw,
+                                         "viewer",
+                                         &T::viewer);
 };
 
 template <>
 struct glz::meta<aidoku::Chapter> {
     using T = aidoku::Chapter;
-    static constexpr auto value = object(
-        "sourceId", &T::source_id,
-        "mangaId", &T::manga_id,
-        "id", &T::id,
-        "title", &T::title,
-        "scanlator", &T::scanlator,
-        "lang", &T::lang,
-        "chapter", &T::chapter,
-        "volume", &T::volume,
-        "dateUploaded", &T::date_uploaded,
-        "sourceOrder", &T::source_order
-    );
+    static constexpr auto value = object("sourceId",
+                                         &T::source_id,
+                                         "mangaId",
+                                         &T::manga_id,
+                                         "id",
+                                         &T::id,
+                                         "title",
+                                         &T::title,
+                                         "scanlator",
+                                         &T::scanlator,
+                                         "lang",
+                                         &T::lang,
+                                         "chapter",
+                                         &T::chapter,
+                                         "volume",
+                                         &T::volume,
+                                         "dateUploaded",
+                                         &T::date_uploaded,
+                                         "sourceOrder",
+                                         &T::source_order);
 };
 
 template <>
 struct glz::meta<aidoku::TrackItem> {
     using T = aidoku::TrackItem;
-    static constexpr auto value = object(
-        "id", &T::id,
-        "trackerId", &T::tracker_id,
-        "mangaId", &T::manga_id,
-        "sourceId", &T::source_id,
-        "title", &T::title
-    );
+    static constexpr auto value = object("id",
+                                         &T::id,
+                                         "trackerId",
+                                         &T::tracker_id,
+                                         "mangaId",
+                                         &T::manga_id,
+                                         "sourceId",
+                                         &T::source_id,
+                                         "title",
+                                         &T::title);
 };
 
 template <>
 struct glz::meta<aidoku::Backup> {
     using T = aidoku::Backup;
-    static constexpr auto value = object(
-        "library", &T::library,
-        "history", &T::history,
-        "manga", &T::manga,
-        "chapters", &T::chapters,
-        "sources", &T::sources,
-        "categories", &T::categories,
-        "trackItems", &T::track_items,
-        "date", &T::date,
-        "name", &T::name,
-        "version", &T::version
-    );
+    static constexpr auto value = object("library",
+                                         &T::library,
+                                         "history",
+                                         &T::history,
+                                         "manga",
+                                         &T::manga,
+                                         "chapters",
+                                         &T::chapters,
+                                         "sources",
+                                         &T::sources,
+                                         "categories",
+                                         &T::categories,
+                                         "trackItems",
+                                         &T::track_items,
+                                         "date",
+                                         &T::date,
+                                         "name",
+                                         &T::name,
+                                         "version",
+                                         &T::version);
 };
