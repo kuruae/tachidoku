@@ -1,23 +1,86 @@
 # tachidoku
 
-`tachidoku` converts tachiyomi/mihon backups to aidoku backups.
+Convert [Mihon](https://github.com/mihonapp/mihon) / Tachiyomi backups (`.tachibk`)
+into [Aidoku](https://github.com/Aidoku/Aidoku) backups (`.aib`), from the command line.
 
-This tool is a toy project I started because I recently switched to Apple and needed an excuse to practice modern C++, and build a protobuf parser even if existing backup inspection and conversion solutions already exist.
+## What gets converted
+
+| Mihon / Tachiyomi            | Aidoku            | Notes                                                              |
+|------------------------------|-------------------|--------------------------------------------------------------------|
+| Library (favorites)          | Library and Manga | Details and covers. Unmapped sources use `"unmapped"` as source ID |
+| Categories                   | Categories        | Category names and manga associations                              |
+| Chapters                     | Chapters          | Chapter numbers, scanlators, dates, and read flags                 |
+| Reading history              | History           | Read history with timestamps                                       |
+| Tracking (AniList, MAL, ...) | TrackItems        | Tracked items, scores, and status                                  |
+| Viewer mode                  | Manga viewer      | Webtoon (vertical) vs standard manga reading mode                  |
+| Extension preferences, repos | not converted     | Client-specific settings (not read)                                |
 
 ## Build
 
-Building requires Meson, Ninja, and a C++23-compliant compiler.
+Requires [Meson](https://mesonbuild.com), Ninja and a C++23 compiler with
+`<print>` and `std::expected` (GCC 14+ or Clang 18+ with a recent standard library).
+Dependencies are vendored in `third_party/`; nothing else to install.
 
 ```bash
 meson setup build
 meson compile -C build
+meson test -C build      # run the test suite
 ```
 
 ## Usage
 
 ```bash
-# Show help and usage options
-./build/tachidoku -h
+# Convert a backup (unmapped sources preserved under 'unmapped')
+tachidoku convert <input.tachibk> <output.aib>
 
-./build/tachidoku <input.tachibk> <output.aib>
+# Drop unmapped sources instead of assigning fallback
+tachidoku convert <input.tachibk> <output.aib> --skip-unmapped
+
+# Dump raw Protobuf wire structure to stderr (debugging)
+tachidoku dump <input.tachibk>
+
+# Help
+tachidoku --help
+tachidoku convert --help
+tachidoku dump --help
 ```
+
+Example:
+```bash
+$ ./build/tachidoku convert mihon_backup.tachibk aidoku_backup.aib
+Conversion completed successfully:
+  Manga converted (mapped)   : 69
+  Manga preserved (unmapped) : 46
+  Total manga in backup      : 115
+  Total chapters             : 17165
+  Total history entries      : 10512
+  Total categories           : 5
+  Total sources              : 5
+  Total trackings            : 7
+```
+
+Everything runs locally; nothing is uploaded. Backups can contain personal data, so be careful when sharing output files.
+
+## How it works
+
+```
+.tachibk → gunzip → protobuf wire reader → Mihon model → IR → Normalize (source mapping) → Aidoku model → .aib
+```
+
+Each stage is a separate layer with its own tests, and the IR is
+the only place that decouples the format models.
+
+## Roadmap
+
+- [ ] Bidirectional conversion: Convert Aidoku backups (`.aib`) back into Mihon backups (`.tachibk`).
+- [ ] Additional backup formats: Support for other readers (e.g. Paperback, Suwayomi, Komga/Kavita).
+
+## Why another converter?
+
+Mostly as a learning project: modern C++ (`std::expected`, `std::span`, monadic operations, a hand-written zero-allocation protobuf reader instead of `protoc`-generated code). Also motivated by moving away from Android (I miss Mihon everyday). 
+If you just want an existing web/GUI tool, also look at [Tenkan](https://github.com/kingbri1/Tenkan) or [Chococornet](https://chococornet.moe/convert) (from whom the source tables were adapted).
+
+## License
+
+See [`LICENSE`](LICENSE.md).  
+Third-party code is listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

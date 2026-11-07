@@ -1,7 +1,7 @@
 # Third-Party Notices
 
 ## enchantum
-- Location: `include/enchantum/`
+- Location: `third_party/enchantum/`
 - Upstream: https://github.com/ZXShady/enchantum
 - Note: Vendored snapshot, not a git submodule.
 
