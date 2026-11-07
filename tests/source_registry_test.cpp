@@ -174,7 +174,7 @@ void test_normalize_library_and_filtering() {
     CHECK_EQ(lib_copy.manga[0].history[0].chapter_id, "ch-uuid-1111");
 
     // Manga 2 preserved under 'mihon' with identity IDs
-    CHECK_EQ(lib_copy.manga[1].source_id, "mihon");
+    CHECK_EQ(lib_copy.manga[1].source_id, "unmapped");
     CHECK_EQ(lib_copy.manga[1].id, "/unknown/123");
     CHECK_EQ(lib_copy.manga[1].chapters[0].id, "/unknown/123/ch-1");
     CHECK_EQ(lib_copy.manga[1].history[0].chapter_id, "/unknown/123/ch-1");
@@ -184,10 +184,10 @@ void test_normalize_library_and_filtering() {
     CHECK_EQ(lib_copy.manga[2].id, "solo-leveling-1234");
     CHECK_EQ(lib_copy.manga[2].viewer, ir::Viewer::Webtoon);
 
-    // Sources: MangaDex (deduplicated) + mihon placeholder
+    // Sources: MangaDex (deduplicated) + placeholder
     CHECK_EQ(lib_copy.sources.size(), 2u);
     CHECK_EQ(lib_copy.sources[0].id, "multi.mangadex");
-    CHECK_EQ(lib_copy.sources[1].id, "mihon");
+    CHECK_EQ(lib_copy.sources[1].id, "unmapped");
 
     // Test 2: With skip_unmapped_sources = true
     std::vector<ir::Issue> issues_skip;

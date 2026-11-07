@@ -309,4 +309,17 @@ auto from_ir(const ir::Library& library) -> Result {
     return from_ir(std::move(copy));
 }
 
+auto from_ir(ir::Library&& library, std::vector<ir::Issue>& issues) -> Backup {
+    auto res = from_ir(std::move(library));
+    for (auto& issue : res.issues) {
+        issues.push_back(std::move(issue));
+    }
+    return std::move(res.backup);
+}
+
+auto from_ir(const ir::Library& library, std::vector<ir::Issue>& issues) -> Backup {
+    ir::Library copy = library;
+    return from_ir(std::move(copy), issues);
+}
+
 } // namespace aidoku

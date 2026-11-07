@@ -2,13 +2,18 @@
 
 #include <enchantum/enchantum.hpp>
 #include <print>
-#include <type_traits>
+#include <string>
 #include <variant>
+
+#include "core/gunzip.hpp"
+#include "core/mapped_file.hpp"
+#include "pb/wire.hpp"
 
 namespace cli {
 
-enum struct Error {
-    Help,
+enum struct CliError {
+    MissingCommand,
+    UnknownCommand,
     MissingArguments,
     TooManyArguments,
     UnknownOption,
@@ -16,19 +21,32 @@ enum struct Error {
     JsonSerializationError,
 };
 
-template <typename E>
-    requires std::is_enum_v<E>
-constexpr auto report_error(E error) noexcept -> int {
-    std::println(stderr,
-                 "tachidoku: error [{}]: {}",
-                 enchantum::raw_type_name<E>,
-                 enchantum::to_string(error));
-    return 1;
-}
+using ErrorVariant = std::variant<CliError, core::MmapError, core::gunzip::Error, pb::Error>;
 
-template <typename... Ts>
-auto report_error(const std::variant<Ts...>& error) -> int {
-    return std::visit([](const auto& err) { return report_error(err); }, error);
+struct AppError {
+    ErrorVariant code;
+    std::string context{};
+};
+
+inline auto report_error(const AppError& app_error) noexcept -> int {
+    std::visit(
+        [&app_error](const auto& err) {
+            using E = std::decay_t<decltype(err)>;
+            if (app_error.context.empty()) {
+                std::println(stderr,
+                             "tachidoku: error [{}]: {}",
+                             enchantum::raw_type_name<E>,
+                             enchantum::to_string(err));
+            } else {
+                std::println(stderr,
+                             "tachidoku: error [{}]: {} ({})",
+                             enchantum::raw_type_name<E>,
+                             enchantum::to_string(err),
+                             app_error.context);
+            }
+        },
+        app_error.code);
+    return 1;
 }
 
 } // namespace cli

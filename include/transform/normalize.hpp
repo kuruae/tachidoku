@@ -10,7 +10,7 @@ namespace transform {
 
 struct NormalizeOptions {
     bool skip_unmapped_sources = false;
-    std::string unmapped_source_id = "mihon";
+    std::string unmapped_source_id = "unmapped";
     bool infer_viewer_and_nsfw = true;
 };
 

@@ -1,28 +1,50 @@
 #include "cli/output.hpp"
 
-#include <fstream>
 #include <glaze/glaze.hpp>
 #include <print>
 
 namespace cli {
 
-auto print_usage(std::string_view program_name) -> void {
-    std::println(stderr, "Usage: {} <input.tachibk> <output.json> [options]", program_name);
-    std::println(stderr, "       {} -r <input.tachibk>", program_name);
-    std::println(stderr, "Options:");
-    std::println(stderr, "  -h, --help           Show this help message");
-    std::println(stderr, "  -r, --raw            Dump wire structure to stderr");
-    std::println(stderr, "      --skip-unmapped  Skip unmapped manga instead of assigning 'mihon'");
+using namespace std::literals::string_view_literals;
+
+auto print_usage(std::optional<std::string_view> topic) -> void {
+    if (topic == "convert"sv) {
+        std::println(stderr, "Usage: tachidoku convert <input.tachibk> <output.aib> [options]");
+        std::println(stderr, "\nOptions:");
+        std::println(stderr, "  -h, --help           Show this help message");
+        std::println(
+            stderr,
+            "      --skip-unmapped  Skip unmapped manga instead of assigning a placeholder value");
+        return;
+    }
+
+    if (topic == "dump"sv) {
+        std::println(stderr, "Usage: tachidoku dump <input.tachibk>");
+        std::println(stderr, "\nOptions:");
+        std::println(stderr, "  -h, --help           Show this help message");
+        return;
+    }
+
+    std::println(stderr, "tachidoku - convert Mihon / Tachiyomi backups to Aidoku backups\n");
+    std::println(stderr, "Usage: tachidoku <command> [arguments] [options]\n");
+    std::println(stderr, "Commands:");
+    std::println(
+        stderr, "  convert <input> <output>  Convert a .tachibk backup into an Aidoku .aib backup");
+    std::println(stderr, "  dump <input>              Dump raw Protobuf wire structure to stderr");
+    std::println(stderr,
+                 "  help [command]            Show help for tachidoku or a specific command");
+    std::println(stderr, "\nOptions:");
+    std::println(stderr, "  -h, --help                Show this help message");
 }
 
-auto print_summary(const ConvertResult& result) -> void {
+auto print_summary(const pipeline::ConvertResult& result) -> void {
     const auto& report = result.normalize_report;
     const auto& backup = result.backup;
 
     std::println(stdout, "Conversion completed successfully:");
     std::println(stdout, "  Manga converted (mapped)   : {}", report.mapped_manga_count);
     if (report.unmapped_preserved_count > 0) {
-        std::println(stdout, "  Manga preserved (mihon)    : {}", report.unmapped_preserved_count);
+        std::println(stdout, "  Manga preserved (unmapped) : {}", report.unmapped_preserved_count);
     }
     if (report.skipped_manga_count > 0) {
         std::println(stdout, "  Manga skipped (unmapped)   : {}", report.skipped_manga_count);
@@ -43,20 +65,12 @@ auto print_summary(const ConvertResult& result) -> void {
 }
 
 [[nodiscard]] auto write_backup_file(const std::filesystem::path& path,
-                                     const aidoku::Backup& backup) -> std::expected<void, Error> {
-    std::string json_buffer;
-    const auto error_ctx = glz::write_json(backup, json_buffer);
+                                     const aidoku::Backup& backup)
+    -> std::expected<void, CliError> {
+    std::string scratch_buffer{};
+    const auto error_ctx = glz::write_file_json(backup, path.string(), scratch_buffer);
     if (error_ctx) {
-        return std::unexpected{Error::JsonSerializationError};
-    }
-
-    std::ofstream out_file(path, std::ios::binary);
-    if (!out_file.is_open()) {
-        return std::unexpected{Error::FileWriteError};
-    }
-    out_file.write(json_buffer.data(), static_cast<std::streamsize>(json_buffer.size()));
-    if (!out_file.good()) {
-        return std::unexpected{Error::FileWriteError};
+        return std::unexpected{CliError::FileWriteError};
     }
 
     return {};

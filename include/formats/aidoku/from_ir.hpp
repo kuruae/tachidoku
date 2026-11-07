@@ -15,4 +15,7 @@ struct Result {
 [[nodiscard]] auto from_ir(ir::Library&& library) -> Result;
 [[nodiscard]] auto from_ir(const ir::Library& library) -> Result;
 
+[[nodiscard]] auto from_ir(ir::Library&& library, std::vector<ir::Issue>& issues) -> Backup;
+[[nodiscard]] auto from_ir(const ir::Library& library, std::vector<ir::Issue>& issues) -> Backup;
+
 } // namespace aidoku

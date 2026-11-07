@@ -83,8 +83,9 @@ inc = include_directories('include')
 src_files = files(
   'src/main.cpp',
   'src/cli/options.cpp',
-  'src/cli/convert.cpp',
   'src/cli/output.cpp',
+  'src/cli/runner.cpp',
+  'src/pipeline/convert.cpp',
   'src/core/mapped_file.cpp',
   'src/core/gunzip.cpp',
   'src/pb/wire.cpp',

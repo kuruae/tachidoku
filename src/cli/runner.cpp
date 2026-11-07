@@ -1,0 +1,82 @@
+#include "cli/runner.hpp"
+
+#include <print>
+
+#include "cli/output.hpp"
+#include "core/gunzip.hpp"
+#include "core/mapped_file.hpp"
+#include "pb/dump.hpp"
+#include "pb/wire.hpp"
+#include "pipeline/convert.hpp"
+
+namespace cli {
+
+namespace {
+
+[[nodiscard]] auto read_backup_file(const std::filesystem::path& path)
+    -> std::expected<std::vector<std::byte>, AppError> {
+    return core::MappedFile::open(path)
+        .transform_error([&](core::MmapError err) { return AppError{err, path.string()}; })
+        .and_then([&](const core::MappedFile& mapped) {
+            return core::gunzip::decompress(mapped).transform_error(
+                [&](core::gunzip::Error err) { return AppError{err, path.string()}; });
+        });
+}
+
+[[nodiscard]] auto run_convert(const ConvertCommand& cmd) -> std::expected<void, AppError> {
+    return read_backup_file(cmd.input_path)
+        .and_then([&](const std::vector<std::byte>& decompressed) {
+            const pipeline::ConvertOptions opts{
+                .skip_unmapped_sources = cmd.skip_unmapped,
+                .unmapped_source_id = "unmapped",
+                .infer_viewer_and_nsfw = true,
+            };
+
+            return pipeline::convert_mihon_to_aidoku(decompressed, opts)
+                .transform_error(
+                    [](pb::Error err) { return AppError{err, "Mihon protobuf backup parsing"}; });
+        })
+        .and_then([&](const pipeline::ConvertResult& result) {
+            print_summary(result);
+
+            return write_backup_file(cmd.output_path, result.backup)
+                .transform_error(
+                    [&](CliError err) { return AppError{err, cmd.output_path.string()}; });
+        });
+}
+
+[[nodiscard]] auto run_dump(const DumpCommand& cmd) -> std::expected<void, AppError> {
+    return read_backup_file(cmd.input_path)
+        .and_then([](const std::vector<std::byte>& decompressed) -> std::expected<void, AppError> {
+            auto byte_reader = pb::ByteReader{decompressed};
+            auto dump_result = pb::dump(byte_reader);
+            if (!dump_result) {
+                return std::unexpected{AppError{dump_result.error(), "Wire protobuf dump"}};
+            }
+            return {};
+        });
+}
+
+[[nodiscard]] auto run_help(const HelpCommand& cmd) -> std::expected<void, AppError> {
+    print_usage(cmd.topic);
+    return {};
+}
+
+} // namespace
+
+[[nodiscard]] auto run_command(const Command& command) -> std::expected<void, AppError> {
+    return std::visit(
+        [](const auto& cmd) -> std::expected<void, AppError> {
+            using T = std::decay_t<decltype(cmd)>;
+            if constexpr (std::is_same_v<T, ConvertCommand>) {
+                return run_convert(cmd);
+            } else if constexpr (std::is_same_v<T, DumpCommand>) {
+                return run_dump(cmd);
+            } else if constexpr (std::is_same_v<T, HelpCommand>) {
+                return run_help(cmd);
+            }
+        },
+        command);
+}
+
+} // namespace cli

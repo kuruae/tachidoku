@@ -2,15 +2,21 @@
 
 #include <expected>
 #include <span>
+#include <string>
 #include <vector>
 
-#include "cli/options.hpp"
 #include "formats/aidoku/backup.hpp"
 #include "ir/model.hpp"
 #include "pb/wire.hpp"
 #include "transform/normalize.hpp"
 
-namespace cli {
+namespace pipeline {
+
+struct ConvertOptions {
+    bool skip_unmapped_sources = false;
+    std::string unmapped_source_id = "unmapped";
+    bool infer_viewer_and_nsfw = true;
+};
 
 struct ConvertResult {
     aidoku::Backup backup;
@@ -19,7 +25,7 @@ struct ConvertResult {
 };
 
 [[nodiscard]] auto convert_mihon_to_aidoku(std::span<const std::byte> decompressed_input,
-                                           const Options& options)
+                                           const ConvertOptions& options = {})
     -> std::expected<ConvertResult, pb::Error>;
 
-} // namespace cli
+} // namespace pipeline

@@ -1,56 +1,115 @@
 #include "cli/options.hpp"
 
-#include <vector>
+#include <array>
+#include <span>
+#include <string_view>
 
 namespace cli {
 
 using namespace std::literals::string_view_literals;
 
-[[nodiscard]] auto get_options(int argc, char* argv[]) -> std::expected<Options, Error> {
-    if (argc <= 1) {
-        return std::unexpected{Error::Help};
-    }
+namespace {
 
-    const std::span args{argv + 1, static_cast<std::size_t>(argc - 1)};
-    Options opt{};
-    std::vector<std::string_view> io{};
+[[nodiscard]] auto parse_convert(std::span<const std::string_view> args)
+    -> std::expected<Command, AppError> {
+    ConvertCommand cmd{};
+    std::array<std::string_view, 2> positionals{};
+    std::size_t positional_count = 0;
 
-    for (const auto raw_arg : args) {
-        const std::string_view arg{raw_arg};
+    for (const auto arg : args) {
         if (arg == "-h"sv || arg == "--help"sv) {
-            return std::unexpected{Error::Help};
+            return HelpCommand{.topic = "convert"};
         }
-
-        if (arg == "-r"sv || arg == "--raw"sv) {
-            opt.is_raw = true;
-        } else if (arg == "--skip-unmapped"sv) {
-            opt.skip_unmapped = true;
+        if (arg == "--skip-unmapped"sv) {
+            cmd.skip_unmapped = true;
         } else if (arg.starts_with('-')) {
-            return std::unexpected{Error::UnknownOption};
+            return std::unexpected{AppError{CliError::UnknownOption, std::string{arg}}};
         } else {
-            io.push_back(arg);
+            if (positional_count < 2) {
+                positionals[positional_count] = arg;
+            }
+            ++positional_count;
         }
     }
 
-    if (opt.is_raw) {
-        if (io.size() != 1) {
-            return std::unexpected{io.empty() ? Error::MissingArguments : Error::TooManyArguments};
+    if (positional_count < 2) {
+        return std::unexpected{
+            AppError{CliError::MissingArguments, "expected <input.tachibk> and <output.aib>"}};
+    }
+    if (positional_count > 2) {
+        return std::unexpected{
+            AppError{CliError::TooManyArguments, "unexpected additional arguments"}};
+    }
+
+    cmd.input_path = positionals[0];
+    cmd.output_path = positionals[1];
+    return cmd;
+}
+
+[[nodiscard]] auto parse_dump(std::span<const std::string_view> args)
+    -> std::expected<Command, AppError> {
+    DumpCommand cmd{};
+    std::string_view positional{};
+    std::size_t positional_count = 0;
+
+    for (const auto arg : args) {
+        if (arg == "-h"sv || arg == "--help"sv) {
+            return HelpCommand{.topic = "dump"};
         }
-        opt.input_path = io[0];
-        opt.output_path = std::nullopt;
-        return opt;
+        if (arg.starts_with('-')) {
+            return std::unexpected{AppError{CliError::UnknownOption, std::string{arg}}};
+        }
+        if (positional_count == 0) {
+            positional = arg;
+        }
+        ++positional_count;
     }
 
-    if (io.size() < 2) {
-        return std::unexpected{Error::MissingArguments};
+    if (positional_count == 0) {
+        return std::unexpected{AppError{CliError::MissingArguments, "expected <input.tachibk>"}};
     }
-    if (io.size() > 2) {
-        return std::unexpected{Error::TooManyArguments};
+    if (positional_count > 1) {
+        return std::unexpected{
+            AppError{CliError::TooManyArguments, "unexpected additional arguments"}};
     }
 
-    opt.input_path = io[0];
-    opt.output_path = io[1];
-    return opt;
+    cmd.input_path = positional;
+    return cmd;
+}
+
+} // namespace
+
+[[nodiscard]] auto parse_command(int argc, char* argv[]) -> std::expected<Command, AppError> {
+    if (argc <= 1) {
+        return HelpCommand{.topic = std::nullopt};
+    }
+
+    const std::size_t count = static_cast<std::size_t>(argc - 1);
+    std::vector<std::string_view> tokens;
+    tokens.reserve(count);
+    for (std::size_t i = 1; i < static_cast<std::size_t>(argc); ++i) {
+        tokens.emplace_back(argv[i]);
+    }
+
+    const auto command_name = tokens.front();
+
+    if (command_name == "-h"sv || command_name == "--help"sv || command_name == "help"sv) {
+        if (tokens.size() > 1) {
+            return HelpCommand{.topic = std::string{tokens[1]}};
+        }
+        return HelpCommand{.topic = std::nullopt};
+    }
+
+    const std::span<const std::string_view> remaining{tokens.data() + 1, tokens.size() - 1};
+
+    if (command_name == "convert"sv) {
+        return parse_convert(remaining);
+    }
+    if (command_name == "dump"sv) {
+        return parse_dump(remaining);
+    }
+
+    return std::unexpected{AppError{CliError::UnknownCommand, std::string{command_name}}};
 }
 
 } // namespace cli

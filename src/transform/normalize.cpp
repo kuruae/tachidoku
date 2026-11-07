@@ -56,7 +56,7 @@ auto normalize_for_aidoku(ir::Library& lib,
                           std::vector<ir::Issue>& issues,
                           const NormalizeOptions& options) -> NormalizeReport {
     NormalizeReport report{};
-    const std::string unmapped_id = options.unmapped_source_id.empty() ? "mihon"
+    const std::string unmapped_id = options.unmapped_source_id.empty() ? "unmapped"
                                                                        : options.unmapped_source_id;
 
     std::erase_if(lib.manga, [&](ir::Manga& m) {
