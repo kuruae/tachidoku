@@ -1,7 +1,8 @@
 #include "pb/dump.hpp"
 
 #include <algorithm>
-#include <print>
+#include <format>
+#include <iterator>
 
 namespace pb {
 namespace {
@@ -32,38 +33,39 @@ namespace {
         return std::isprint(c) != 0 || c == '\n' || c == '\r' || c == '\t';
     });
 }
-} // namespace
 
-auto dump(ByteReader reader, std::size_t indent, std::size_t depth) -> std::expected<void, Error> {
+[[nodiscard]] auto dump_impl(std::string& out, ByteReader& reader, std::size_t indent, std::size_t depth)
+    -> std::expected<void, Error> {
     static constexpr auto max_depth = 50zu;
     if (depth >= max_depth) {
-        std::println(stderr, "Max Depth Exceeded ({}/{})", depth, max_depth);
+        std::format_to(
+            std::back_inserter(out), "Max Depth Exceeded ({}/{})\n", depth, max_depth);
         return std::unexpected{Error::MaxDepthExceeded};
     }
 
     while (!reader.empty()) {
         auto tag = read_tag(reader);
         if (!tag) {
-            std::println(stderr, "{:{}}!! tag read failed", "", indent);
+            std::format_to(std::back_inserter(out), "{:{}}!! tag read failed\n", "", indent);
             return std::unexpected{tag.error()};
         }
 
-        std::print(stderr, "{:{}}field {}: ", "", indent, tag->field_number);
+        std::format_to(std::back_inserter(out), "{:{}}field {}: ", "", indent, tag->field_number);
 
         switch (tag->wire_type) {
             case WireType::Varint: {
                 auto v = reader.read_varint();
                 if (!v) {
-                    std::println(stderr, "!! bad varint");
+                    std::format_to(std::back_inserter(out), "!! bad varint\n");
                     return std::unexpected{v.error()};
                 }
-                std::println(stderr, "varint = {}", *v);
+                std::format_to(std::back_inserter(out), "varint = {}\n", *v);
                 break;
             }
             case WireType::Fixed64: {
                 auto bytes = reader.read_bytes(8);
                 if (!bytes) {
-                    std::println(stderr, "!! truncated fixed64");
+                    std::format_to(std::back_inserter(out), "!! truncated fixed64\n");
                     return std::unexpected{bytes.error()};
                 }
                 std::uint64_t val{};
@@ -71,13 +73,13 @@ auto dump(ByteReader reader, std::size_t indent, std::size_t depth) -> std::expe
                 if constexpr (std::endian::native != std::endian::little) {
                     val = std::byteswap(val);
                 }
-                std::println(stderr, "fixed64 = {} (0x{:x})", val, val);
+                std::format_to(std::back_inserter(out), "fixed64 = {} (0x{:x})\n", val, val);
                 break;
             }
             case WireType::Fixed32: {
                 auto bytes = reader.read_bytes(4);
                 if (!bytes) {
-                    std::println(stderr, "!! truncated fixed32");
+                    std::format_to(std::back_inserter(out), "!! truncated fixed32\n");
                     return std::unexpected{bytes.error()};
                 }
                 std::uint32_t val{};
@@ -85,24 +87,24 @@ auto dump(ByteReader reader, std::size_t indent, std::size_t depth) -> std::expe
                 if constexpr (std::endian::native != std::endian::little) {
                     val = std::byteswap(val);
                 }
-                std::println(stderr, "fixed32 = {} (0x{:x})", val, val);
+                std::format_to(std::back_inserter(out), "fixed32 = {} (0x{:x})\n", val, val);
                 break;
             }
             case WireType::LengthDelimited: {
                 auto raw_len = reader.read_varint();
                 if (!raw_len) {
-                    std::println(stderr, "!! bad length");
+                    std::format_to(std::back_inserter(out), "!! bad length\n");
                     return std::unexpected{raw_len.error()};
                 }
                 auto len = to_size(*raw_len);
                 if (!len) {
-                    std::println(stderr, "!! length overflow");
+                    std::format_to(std::back_inserter(out), "!! length overflow\n");
                     return std::unexpected{len.error()};
                 }
 
                 auto bytes = reader.read_bytes(*len);
                 if (!bytes) {
-                    std::println(stderr, "!! truncated payload");
+                    std::format_to(std::back_inserter(out), "!! truncated payload\n");
                     return std::unexpected{bytes.error()};
                 }
 
@@ -111,18 +113,19 @@ auto dump(ByteReader reader, std::size_t indent, std::size_t depth) -> std::expe
                 ByteReader sub(*bytes);
                 if (!bytes->empty() && !is_printable_ascii(*bytes) &&
                     is_valid_message(sub, depth + 1)) {
-                    std::println(stderr, "message ({} bytes) {{", bytes->size());
-                    auto res = dump(sub, indent + 2, depth + 1);
+                    std::format_to(
+                        std::back_inserter(out), "message ({} bytes) {{\n", bytes->size());
+                    auto res = dump_impl(out, sub, indent + 2, depth + 1);
                     if (!res) {
                         return res;
                     }
-                    std::println(stderr, "{:{}}}}", "", indent);
+                    std::format_to(std::back_inserter(out), "{:{}}}}\n", "", indent);
                 } else if (is_printable_ascii(*bytes)) {
                     std::string_view sv{reinterpret_cast<const char*>(bytes->data()),
                                         bytes->size()};
-                    std::println(stderr, "string = \"{}\"", sv);
+                    std::format_to(std::back_inserter(out), "string = \"{}\"\n", sv);
                 } else {
-                    std::println(stderr, "bytes ({} bytes)", bytes->size());
+                    std::format_to(std::back_inserter(out), "bytes ({} bytes)\n", bytes->size());
                 }
                 break;
             }
@@ -130,6 +133,14 @@ auto dump(ByteReader reader, std::size_t indent, std::size_t depth) -> std::expe
     }
 
     return {};
+}
+
+} // namespace
+
+auto dump(ByteReader reader, std::size_t indent, std::size_t depth) -> DumpResult {
+    std::string out;
+    auto status = dump_impl(out, reader, indent, depth);
+    return {.text = std::move(out), .status = status};
 }
 
 } // namespace pb

@@ -50,8 +50,11 @@ namespace {
         .and_then([](const std::vector<std::byte>& decompressed) -> std::expected<void, AppError> {
             auto byte_reader = pb::ByteReader{decompressed};
             auto dump_result = pb::dump(byte_reader);
-            if (!dump_result) {
-                return std::unexpected{AppError{dump_result.error(), "Wire protobuf dump"}};
+            if (!dump_result.text.empty()) {
+                std::print(stderr, "{}", dump_result.text);
+            }
+            if (!dump_result.status) {
+                return std::unexpected{AppError{dump_result.status.error(), "Wire protobuf dump"}};
             }
             return {};
         });
