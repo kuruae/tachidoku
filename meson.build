@@ -261,4 +261,34 @@ if get_option('fuzzing')
     cpp_args: fuzz_flags,
     link_args: fuzz_flags,
   )
+
+  executable(
+    'fuzz_pipeline',
+    files(
+      'tests/fuzz/fuzz_pipeline.cpp',
+      'src/pipeline/convert.cpp',
+      'src/formats/mihon/backup.cpp',
+      'src/formats/mihon/to_ir.cpp',
+      'src/formats/aidoku/from_ir.cpp',
+      'src/transform/source_registry.cpp',
+      'src/transform/normalize.cpp',
+      'src/pb/wire.cpp',
+    ),
+    include_directories: inc,
+    dependencies: [glaze_dep],
+    cpp_args: fuzz_flags,
+    link_args: fuzz_flags,
+  )
+
+  executable(
+    'fuzz_pb_dump',
+    files(
+      'tests/fuzz/fuzz_pb_dump.cpp',
+      'src/pb/dump.cpp',
+      'src/pb/wire.cpp',
+    ),
+    include_directories: inc,
+    cpp_args: fuzz_flags,
+    link_args: fuzz_flags,
+  )
 endif
