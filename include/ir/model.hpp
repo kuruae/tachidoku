@@ -10,7 +10,7 @@
  */
 namespace ir {
 
-enum class PublishingStatus : std::uint8_t {
+enum struct PublishingStatus : std::uint8_t {
     Unknown,
     Ongoing,
     Completed,
@@ -18,13 +18,13 @@ enum class PublishingStatus : std::uint8_t {
     Hiatus,
 };
 
-enum class BackupFormat : std::uint8_t {
+enum struct BackupFormat : std::uint8_t {
     Unknown,
     Tachiyomi,
     Aidoku,
 };
 
-enum class Viewer : std::uint8_t {
+enum struct Viewer : std::uint8_t {
     Default,
     RightToLeft,
     LeftToRight,
@@ -32,7 +32,7 @@ enum class Viewer : std::uint8_t {
     Webtoon,
 };
 
-enum class TrackerService : std::uint8_t {
+enum struct TrackerService : std::uint8_t {
     Unknown,
     MyAnimeList,
     AniList,

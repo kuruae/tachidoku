@@ -1,6 +1,8 @@
 #include "pb/dump.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <cstring>
 #include <format>
 #include <iterator>
 
@@ -34,12 +36,12 @@ namespace {
     });
 }
 
-[[nodiscard]] auto dump_impl(std::string& out, ByteReader& reader, std::size_t indent, std::size_t depth)
+[[nodiscard]] auto
+dump_impl(std::string& out, ByteReader& reader, std::size_t indent, std::size_t depth)
     -> std::expected<void, Error> {
     static constexpr auto max_depth = 50zu;
     if (depth >= max_depth) {
-        std::format_to(
-            std::back_inserter(out), "Max Depth Exceeded ({}/{})\n", depth, max_depth);
+        std::format_to(std::back_inserter(out), "Max Depth Exceeded ({}/{})\n", depth, max_depth);
         return std::unexpected{Error::MaxDepthExceeded};
     }
 

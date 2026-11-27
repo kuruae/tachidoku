@@ -13,7 +13,7 @@
 
 namespace mihon {
 
-enum class UpdateStrategy : std::int32_t {
+enum struct UpdateStrategy : std::int32_t {
     AlwaysUpdate = 0,
     OnlyFetchOnce = 1,
 };

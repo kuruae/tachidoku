@@ -28,7 +28,7 @@ struct AppError {
     std::string context{};
 };
 
-inline auto report_error(const AppError& app_error) noexcept -> int {
+inline auto report_error(const AppError& app_error) -> int {
     std::visit(
         [&app_error](const auto& err) {
             using E = std::decay_t<decltype(err)>;

@@ -1,5 +1,6 @@
 #include "core/gunzip.hpp"
 
+#include <cstdint>
 #include <libdeflate.h>
 #include <memory>
 
@@ -8,7 +9,7 @@
 namespace core::gunzip {
 
 struct DecompressorDeleter {
-    void operator()(libdeflate_decompressor* d) const noexcept { libdeflate_free_decompressor(d); }
+    auto operator()(libdeflate_decompressor* d) const noexcept { libdeflate_free_decompressor(d); }
 };
 
 using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDeleter>;

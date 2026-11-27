@@ -11,7 +11,7 @@
 
 namespace pb {
 
-enum class WireType : std::uint8_t {
+enum struct WireType : std::uint8_t {
     Varint = 0,
     Fixed64 = 1,
     LengthDelimited = 2,
@@ -23,7 +23,7 @@ struct Tag {
     WireType wire_type;
 };
 
-enum class Error {
+enum struct Error {
     UnexpectedEof,
     DeprecatedWireType,
     MalformedVarint,
@@ -44,9 +44,11 @@ class ByteReader {
 public:
     constexpr explicit ByteReader(std::span<const std::byte> data) noexcept : data_(data) {}
 
-    [[nodiscard]] constexpr bool empty() const noexcept { return data_.empty(); }
-    [[nodiscard]] constexpr std::size_t size() const noexcept { return data_.size(); }
-    [[nodiscard]] constexpr std::span<const std::byte> remaining() const noexcept { return data_; }
+    [[nodiscard]] constexpr auto empty() const noexcept -> bool { return data_.empty(); }
+    [[nodiscard]] constexpr auto size() const noexcept -> std::size_t { return data_.size(); }
+    [[nodiscard]] constexpr auto remaining() const noexcept -> std::span<const std::byte> {
+        return data_;
+    }
 
     [[nodiscard]] auto read_byte() noexcept -> std::expected<std::byte, Error>;
     [[nodiscard]] auto read_bytes(std::size_t n) noexcept
