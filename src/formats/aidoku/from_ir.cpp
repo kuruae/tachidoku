@@ -1,6 +1,5 @@
 #include "formats/aidoku/from_ir.hpp"
 
-#include <cctype>
 #include <chrono>
 #include <cstdint>
 #include <format>
@@ -13,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include "core/string.hpp"
+
 namespace aidoku {
 namespace {
 
@@ -24,62 +25,57 @@ struct Context {
     }
 };
 
-[[nodiscard]] constexpr auto to_manga_status(ir::PublishingStatus status) noexcept -> std::int32_t {
+[[nodiscard]] constexpr auto to_manga_status(ir::PublishingStatus status) noexcept -> MangaStatus {
     switch (status) {
         case ir::PublishingStatus::Unknown:
-            return static_cast<std::int32_t>(MangaStatus::Unknown);
+            return MangaStatus::Unknown;
         case ir::PublishingStatus::Ongoing:
-            return static_cast<std::int32_t>(MangaStatus::Ongoing);
+            return MangaStatus::Ongoing;
         case ir::PublishingStatus::Completed:
-            return static_cast<std::int32_t>(MangaStatus::Completed);
+            return MangaStatus::Completed;
         case ir::PublishingStatus::Cancelled:
-            return static_cast<std::int32_t>(MangaStatus::Cancelled);
+            return MangaStatus::Cancelled;
         case ir::PublishingStatus::Hiatus:
-            return static_cast<std::int32_t>(MangaStatus::Hiatus);
+            return MangaStatus::Hiatus;
     }
-    return static_cast<std::int32_t>(MangaStatus::Unknown);
+    return MangaStatus::Unknown;
 }
 
-[[nodiscard]] constexpr auto to_manga_viewer(ir::Viewer viewer) noexcept -> std::int32_t {
+[[nodiscard]] constexpr auto to_manga_viewer(ir::Viewer viewer) noexcept -> MangaViewer {
     switch (viewer) {
         case ir::Viewer::Default:
-            return static_cast<std::int32_t>(MangaViewer::Default);
+            return MangaViewer::Default;
         case ir::Viewer::RightToLeft:
-            return static_cast<std::int32_t>(MangaViewer::RTL);
+            return MangaViewer::RTL;
         case ir::Viewer::LeftToRight:
-            return static_cast<std::int32_t>(MangaViewer::LTR);
+            return MangaViewer::LTR;
         case ir::Viewer::Vertical:
-            return static_cast<std::int32_t>(MangaViewer::Vertical);
+            return MangaViewer::Vertical;
         case ir::Viewer::Webtoon:
-            return static_cast<std::int32_t>(MangaViewer::Scroll);
+            return MangaViewer::Scroll;
     }
-    return static_cast<std::int32_t>(MangaViewer::Default);
+    return MangaViewer::Default;
 }
 
-[[nodiscard]] auto compute_nsfw(std::span<const std::string> tags) -> std::int32_t {
+[[nodiscard]] auto get_nsfw_rating(std::span<const std::string> tags) -> MangaContentRating {
     bool has_suggestive = false;
 
     for (const auto& tag : tags) {
-        std::string lower;
-        lower.reserve(tag.size());
-        for (const char c : tag) {
-            lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+        if (core::iequals(tag, "adult") || core::iequals(tag, "hentai") ||
+            core::iequals(tag, "smut") || core::iequals(tag, "pornographic") ||
+            core::iequals(tag, "erotica") || core::iequals(tag, "mature")) {
+            return MangaContentRating::Nsfw;
         }
 
-        if (lower == "adult" || lower == "hentai" || lower == "smut" || lower == "pornographic" ||
-            lower == "erotica" || lower == "mature") {
-            return 2;
-        }
-
-        if (lower == "ecchi" || lower == "suggestive") {
+        if (core::iequals(tag, "ecchi") || core::iequals(tag, "suggestive")) {
             has_suggestive = true;
         }
     }
 
     if (has_suggestive) {
-        return 1;
+        return MangaContentRating::Suggestive;
     }
-    return 0;
+    return MangaContentRating::Safe;
 }
 
 [[nodiscard]] auto to_tracker_id(ir::TrackerService service,
@@ -216,7 +212,7 @@ to_chapter(ir::Chapter& ch, std::string_view manga_id, std::string_view source_i
 [[nodiscard]] auto to_manga(ir::Manga& m) -> Manga {
     Manga out{};
     out.url = m.id;
-    out.nsfw = compute_nsfw(m.tags);
+    out.nsfw = std::to_underlying(get_nsfw_rating(m.tags));
     out.id = std::move(m.id);
     out.source_id = std::move(m.source_id);
     out.title = std::move(m.title);
@@ -227,8 +223,8 @@ to_chapter(ir::Chapter& ch, std::string_view manga_id, std::string_view source_i
         out.tags = std::move(m.tags);
     }
     out.cover = std::move(m.cover_url);
-    out.status = to_manga_status(m.status);
-    out.viewer = to_manga_viewer(m.viewer);
+    out.status = std::to_underlying(to_manga_status(m.status));
+    out.viewer = std::to_underlying(to_manga_viewer(m.viewer));
     return out;
 }
 
@@ -250,7 +246,7 @@ auto from_ir(ir::Library&& library) -> Result {
         backup.categories.push_back(std::move(cat.name));
     }
 
-    std::unordered_set<std::string_view> registered_sources;
+    std::unordered_set<std::string> registered_sources;
     for (const auto& src : library.sources) {
         if (!src.id.empty() && registered_sources.insert(src.id).second) {
             backup.sources.push_back(src.id);

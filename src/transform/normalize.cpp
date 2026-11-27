@@ -1,41 +1,28 @@
 #include "transform/normalize.hpp"
 
-#include <cctype>
 #include <format>
 #include <span>
 #include <string>
 #include <unordered_set>
 #include <vector>
 
+#include "core/string.hpp"
 #include "transform/source_registry.hpp"
 
 namespace transform {
 namespace {
 
-[[nodiscard]] auto to_lower(std::string_view str) -> std::string {
-    std::string out;
-    out.reserve(str.size());
-    for (const char c : str) {
-        out.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
-    }
-    return out;
-}
-
-[[nodiscard]] auto is_webtoon_tag(std::string_view tag) -> bool {
-    const auto lower = to_lower(tag);
-    return lower == "manhwa" || lower == "manhua" || lower == "webtoon" || lower == "long strip";
-}
-
 [[nodiscard]] auto infer_viewer_mode(std::span<const std::string> tags) -> ir::Viewer {
     for (const auto& tag : tags) {
-        if (is_webtoon_tag(tag)) {
+        if (core::iequals(tag, "manhwa") || core::iequals(tag, "manhua") ||
+            core::iequals(tag, "webtoon") || core::iequals(tag, "long strip")) {
             return ir::Viewer::Webtoon;
         }
     }
     return ir::Viewer::RightToLeft;
 }
 
-void apply_source_rule(ir::Manga& m, const SourceRule& rule) {
+auto apply_source_rule(ir::Manga& m, const SourceRule& rule) {
     m.source_id = rule.aidoku_id;
     if (rule.normalize_manga_id != nullptr) {
         m.id = rule.normalize_manga_id(m.id);
