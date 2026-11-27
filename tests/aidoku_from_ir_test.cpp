@@ -1,5 +1,6 @@
 #include <format>
 #include <glaze/glaze.hpp>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -266,28 +267,28 @@ void test_full_glaze_json_serialization() {
     CHECK_EQ(parsed.history[0].completed, true);
 }
 
-void test_nsfw_tag_inference() {
+void test_content_rating_mapping() {
     ir::Library lib{};
 
     ir::Manga m_adult{};
     m_adult.id = "m1";
     m_adult.source_id = "multi.mangadex";
     m_adult.title = "Adult Title";
-    m_adult.tags = {"Action", "Mature"};
+    m_adult.content_rating = ir::ContentRating::Nsfw;
     lib.manga.push_back(std::move(m_adult));
 
     ir::Manga m_ecchi{};
     m_ecchi.id = "m2";
     m_ecchi.source_id = "multi.mangadex";
     m_ecchi.title = "Ecchi Title";
-    m_ecchi.tags = {"Comedy", "Ecchi"};
+    m_ecchi.content_rating = ir::ContentRating::Suggestive;
     lib.manga.push_back(std::move(m_ecchi));
 
     ir::Manga m_safe{};
     m_safe.id = "m3";
     m_safe.source_id = "multi.mangadex";
     m_safe.title = "Safe Title";
-    m_safe.tags = {"Slice of Life", "Cooking"};
+    m_safe.content_rating = ir::ContentRating::Safe;
     lib.manga.push_back(std::move(m_safe));
 
     auto res = aidoku::from_ir(std::move(lib));
@@ -297,12 +298,51 @@ void test_nsfw_tag_inference() {
     CHECK_EQ(res.backup.manga[2].nsfw, 0);
 }
 
+void test_deterministic_timestamp() {
+    ir::Library lib{};
+    auto res = aidoku::from_ir(std::move(lib));
+    CHECK_EQ(res.backup.date, 0);
+}
+
+void test_checked_narrowing() {
+    ir::Library lib{};
+    ir::Manga m{};
+    m.id = "m1";
+    m.source_id = "multi.mangadex";
+
+    ir::Chapter ch1{};
+    ch1.id = "ch1";
+    ch1.source_order = 3'000'000'000LL;
+    ch1.last_page_read = 4'000'000'000LL;
+
+    ir::Chapter ch2{};
+    ch2.id = "ch2";
+    ch2.source_order = -3'000'000'000LL;
+
+    m.chapters.push_back(std::move(ch1));
+    m.chapters.push_back(std::move(ch2));
+    lib.manga.push_back(std::move(m));
+
+    auto res = aidoku::from_ir(std::move(lib));
+    CHECK_EQ(res.backup.chapters.size(), 2u);
+    CHECK_EQ(res.backup.chapters[0].source_order, std::numeric_limits<std::int32_t>::max());
+    CHECK_EQ(res.backup.chapters[1].source_order, std::numeric_limits<std::int32_t>::min());
+
+    CHECK_EQ(res.backup.history.size(), 1u);
+    CHECK(res.backup.history[0].progress.has_value());
+    CHECK_EQ(*res.backup.history[0].progress, std::numeric_limits<std::int32_t>::max());
+
+    CHECK_EQ(res.issues.size(), 3u);
+}
+
 } // namespace
 
 auto main() -> int {
     test_empty_library();
     test_manga_and_library_mapping();
-    test_nsfw_tag_inference();
+    test_content_rating_mapping();
+    test_deterministic_timestamp();
+    test_checked_narrowing();
     test_chapter_and_history_synthesis();
     test_tracker_mapping();
     test_full_glaze_json_serialization();

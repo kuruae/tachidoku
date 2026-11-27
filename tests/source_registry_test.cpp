@@ -204,11 +204,47 @@ void test_normalize_library_and_filtering() {
     CHECK_EQ(lib.sources[0].id, "multi.mangadex");
 }
 
+void test_infer_viewer_and_nsfw_toggle() {
+    ir::Library lib{};
+    ir::Manga m1{};
+    m1.id = "m1";
+    m1.source_id = "4638673959522768501"; // MangaDex
+    m1.tags = {"Webtoon", "Mature"};
+    lib.manga.push_back(m1);
+
+    ir::Manga m2{};
+    m2.id = "m2";
+    m2.source_id = "4638673959522768501";
+    m2.tags = {"Ecchi"};
+    lib.manga.push_back(m2);
+
+    // Case 1: infer_viewer_and_nsfw = true
+    {
+        ir::Library copy = lib;
+        std::vector<ir::Issue> issues;
+        transform::normalize_for_aidoku(copy, issues, {.infer_viewer_and_nsfw = true});
+        CHECK_EQ(copy.manga[0].viewer, ir::Viewer::Webtoon);
+        CHECK(copy.manga[0].content_rating == ir::ContentRating::Nsfw);
+        CHECK(copy.manga[1].content_rating == ir::ContentRating::Suggestive);
+    }
+
+    // Case 2: infer_viewer_and_nsfw = false
+    {
+        ir::Library copy = lib;
+        std::vector<ir::Issue> issues;
+        transform::normalize_for_aidoku(copy, issues, {.infer_viewer_and_nsfw = false});
+        CHECK_EQ(copy.manga[0].viewer, ir::Viewer::Default);
+        CHECK(copy.manga[0].content_rating == ir::ContentRating::Safe);
+        CHECK(copy.manga[1].content_rating == ir::ContentRating::Safe);
+    }
+}
+
 } // namespace
 
 int main() {
     test_source_rule_lookup();
     test_normalizers();
     test_normalize_library_and_filtering();
+    test_infer_viewer_and_nsfw_toggle();
     return test::exit_code();
 }

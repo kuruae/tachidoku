@@ -16,6 +16,7 @@ struct ConvertOptions {
     bool skip_unmapped_sources = false;
     std::string unmapped_source_id = "unmapped";
     bool infer_viewer_and_nsfw = true;
+    std::optional<std::int64_t> backup_date = std::nullopt;
 };
 
 struct ConvertResult {

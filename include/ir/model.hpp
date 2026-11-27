@@ -32,6 +32,12 @@ enum struct Viewer : std::uint8_t {
     Webtoon,
 };
 
+enum struct ContentRating : std::uint8_t {
+    Safe,
+    Suggestive,
+    Nsfw,
+};
+
 enum struct TrackerService : std::uint8_t {
     Unknown,
     MyAnimeList,
@@ -88,6 +94,7 @@ struct Manga {
     std::optional<std::string> cover_url;
     PublishingStatus status = PublishingStatus::Unknown;
     Viewer viewer = Viewer::Default;
+    ContentRating content_rating = ContentRating::Safe;
 
     // Library & update state
     bool in_library = false;

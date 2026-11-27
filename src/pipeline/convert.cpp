@@ -18,6 +18,9 @@ namespace pipeline {
     }
 
     auto ir_result = mihon::to_ir(std::move(*parsed_backup));
+    if (options.backup_date) {
+        ir_result.library.created_at = *options.backup_date;
+    }
 
     const transform::NormalizeOptions norm_opts{
         .skip_unmapped_sources = options.skip_unmapped_sources,

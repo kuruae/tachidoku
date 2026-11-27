@@ -266,6 +266,18 @@ inline constexpr SourceRule RULES[] = {
 
 constexpr auto ID_TABLE = build_id_table();
 
+[[nodiscard]] consteval auto
+has_duplicate_ids(const std::array<IdEntry, total_source_id_count()>& table) -> bool {
+    for (std::size_t i = 1; i < table.size(); ++i) {
+        if (table[i].id == table[i - 1].id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static_assert(!has_duplicate_ids(ID_TABLE), "Duplicate Tachiyomi source ID detected in RULES");
+
 } // namespace
 
 auto find_source_rule(std::uint64_t tachi_source_id) -> const SourceRule* {

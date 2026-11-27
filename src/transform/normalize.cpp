@@ -22,6 +22,27 @@ namespace {
     return ir::Viewer::RightToLeft;
 }
 
+[[nodiscard]] auto infer_content_rating(std::span<const std::string> tags) -> ir::ContentRating {
+    bool has_suggestive = false;
+
+    for (const auto& tag : tags) {
+        if (core::iequals(tag, "adult") || core::iequals(tag, "hentai") ||
+            core::iequals(tag, "smut") || core::iequals(tag, "pornographic") ||
+            core::iequals(tag, "erotica") || core::iequals(tag, "mature")) {
+            return ir::ContentRating::Nsfw;
+        }
+
+        if (core::iequals(tag, "ecchi") || core::iequals(tag, "suggestive")) {
+            has_suggestive = true;
+        }
+    }
+
+    if (has_suggestive) {
+        return ir::ContentRating::Suggestive;
+    }
+    return ir::ContentRating::Safe;
+}
+
 auto apply_source_rule(ir::Manga& m, const SourceRule& rule) {
     m.source_id = rule.aidoku_id;
     if (rule.normalize_manga_id != nullptr) {
@@ -67,8 +88,13 @@ auto normalize_for_aidoku(ir::Library& lib,
             ++report.mapped_manga_count;
         }
 
-        if (options.infer_viewer_and_nsfw && m.viewer == ir::Viewer::Default) {
-            m.viewer = infer_viewer_mode(m.tags);
+        if (options.infer_viewer_and_nsfw) {
+            if (m.viewer == ir::Viewer::Default) {
+                m.viewer = infer_viewer_mode(m.tags);
+            }
+            if (m.content_rating == ir::ContentRating::Safe) {
+                m.content_rating = infer_content_rating(m.tags);
+            }
         }
 
         return false;

@@ -1,8 +1,8 @@
 #include "formats/aidoku/from_ir.hpp"
 
-#include <chrono>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <optional>
 #include <span>
 #include <string>
@@ -57,23 +57,15 @@ struct Context {
     return MangaViewer::Default;
 }
 
-[[nodiscard]] auto get_nsfw_rating(std::span<const std::string> tags) -> MangaContentRating {
-    bool has_suggestive = false;
-
-    for (const auto& tag : tags) {
-        if (core::iequals(tag, "adult") || core::iequals(tag, "hentai") ||
-            core::iequals(tag, "smut") || core::iequals(tag, "pornographic") ||
-            core::iequals(tag, "erotica") || core::iequals(tag, "mature")) {
+[[nodiscard]] constexpr auto to_manga_content_rating(ir::ContentRating rating) noexcept
+    -> MangaContentRating {
+    switch (rating) {
+        case ir::ContentRating::Safe:
+            return MangaContentRating::Safe;
+        case ir::ContentRating::Suggestive:
+            return MangaContentRating::Suggestive;
+        case ir::ContentRating::Nsfw:
             return MangaContentRating::Nsfw;
-        }
-
-        if (core::iequals(tag, "ecchi") || core::iequals(tag, "suggestive")) {
-            has_suggestive = true;
-        }
-    }
-
-    if (has_suggestive) {
-        return MangaContentRating::Suggestive;
     }
     return MangaContentRating::Safe;
 }
@@ -112,16 +104,23 @@ struct Context {
     }
 }
 
-[[nodiscard]] auto to_backup_date(const std::optional<std::int64_t>& created_at) -> std::int64_t {
-    if (created_at) {
-        return *created_at;
+[[nodiscard]] constexpr auto to_int32_checked(std::int64_t val) noexcept
+    -> std::optional<std::int32_t> {
+    if (val > std::numeric_limits<std::int32_t>::max() ||
+        val < std::numeric_limits<std::int32_t>::min()) {
+        return std::nullopt;
     }
-    const auto now = std::chrono::system_clock::now();
-    return std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch()).count();
+    return static_cast<std::int32_t>(val);
+}
+
+[[nodiscard]] constexpr auto to_backup_date(const std::optional<std::int64_t>& created_at) noexcept
+    -> std::int64_t {
+    return created_at.value_or(0);
 }
 
 [[nodiscard]] auto
-to_chapter(ir::Chapter& ch, std::string_view manga_id, std::string_view source_id) -> Chapter {
+to_chapter(ir::Chapter& ch, std::string_view manga_id, std::string_view source_id, Context& ctx)
+    -> Chapter {
     Chapter out{};
     out.id = std::move(ch.id);
     out.manga_id = manga_id;
@@ -136,19 +135,40 @@ to_chapter(ir::Chapter& ch, std::string_view manga_id, std::string_view source_i
     out.chapter = ch.chapter_number;
     out.volume = ch.volume_number;
     out.date_uploaded = ch.date_uploaded;
-    out.source_order = static_cast<std::int32_t>(ch.source_order);
+    if (const auto order = to_int32_checked(ch.source_order)) {
+        out.source_order = *order;
+    } else {
+        const auto clamped = ch.source_order > std::numeric_limits<std::int32_t>::max()
+                                 ? std::numeric_limits<std::int32_t>::max()
+                                 : std::numeric_limits<std::int32_t>::min();
+        ctx.warn(std::format("Chapter: {}", out.id),
+                 std::format("Chapter source_order {} exceeds 32-bit integer range; clamped to {}",
+                             ch.source_order,
+                             clamped));
+        out.source_order = clamped;
+    }
     return out;
 }
 
 [[nodiscard]] auto create_history_entry(const ir::Chapter& ch,
                                         const ir::HistoryEntry* hist,
                                         std::string_view manga_id,
-                                        std::string_view source_id) -> std::optional<History> {
+                                        std::string_view source_id,
+                                        Context& ctx) -> std::optional<History> {
     const bool is_read = ch.is_read || (hist != nullptr && hist->completed);
 
     std::int32_t progress = 0;
     if (ch.last_page_read > 0) {
-        progress = static_cast<std::int32_t>(ch.last_page_read);
+        if (const auto p = to_int32_checked(ch.last_page_read)) {
+            progress = *p;
+        } else {
+            ctx.warn(
+                std::format("History: {}", ch.id),
+                std::format("Chapter last_page_read {} exceeds 32-bit integer range; clamped to {}",
+                            ch.last_page_read,
+                            std::numeric_limits<std::int32_t>::max()));
+            progress = std::numeric_limits<std::int32_t>::max();
+        }
     } else if (hist != nullptr && hist->progress_page > 0) {
         progress = hist->progress_page;
     }
@@ -168,6 +188,7 @@ to_chapter(ir::Chapter& ch, std::string_view manga_id, std::string_view source_i
     if (hist != nullptr && hist->date_read) {
         out.date_read = *hist->date_read;
     }
+
     return out;
 }
 
@@ -212,7 +233,7 @@ to_chapter(ir::Chapter& ch, std::string_view manga_id, std::string_view source_i
 [[nodiscard]] auto to_manga(ir::Manga& m) -> Manga {
     Manga out{};
     out.url = m.id;
-    out.nsfw = std::to_underlying(get_nsfw_rating(m.tags));
+    out.nsfw = std::to_underlying(to_manga_content_rating(m.content_rating));
     out.id = std::move(m.id);
     out.source_id = std::move(m.source_id);
     out.title = std::move(m.title);
@@ -277,11 +298,11 @@ auto from_ir(ir::Library&& library) -> Result {
                 }
             }
 
-            if (auto aidoku_hist = create_history_entry(ch, hist, m.id, m.source_id)) {
+            if (auto aidoku_hist = create_history_entry(ch, hist, m.id, m.source_id, ctx)) {
                 backup.history.push_back(std::move(*aidoku_hist));
             }
 
-            backup.chapters.push_back(to_chapter(ch, m.id, m.source_id));
+            backup.chapters.push_back(to_chapter(ch, m.id, m.source_id, ctx));
         }
 
         for (auto& trk : m.tracking) {
