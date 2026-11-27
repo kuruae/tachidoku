@@ -2,6 +2,7 @@ project(
   'tachidoku',
   ['c', 'cpp'],
   version: '0.1.0',
+  meson_version: '>=1.1.0',
   default_options: [
     'cpp_std=c++23',
     'c_std=c11',
@@ -234,3 +235,18 @@ e2e_test = executable(
   ],
 )
 test('e2e', e2e_test)
+
+if get_option('fuzzing')
+  fuzz_flags = ['-fsanitize=fuzzer']
+  executable(
+    'fuzz_mihon_backup',
+    files(
+      'tests/fuzz/fuzz_mihon_backup.cpp',
+      'src/formats/mihon/backup.cpp',
+      'src/pb/wire.cpp',
+    ),
+    include_directories: inc,
+    cpp_args: fuzz_flags,
+    link_args: fuzz_flags,
+  )
+endif

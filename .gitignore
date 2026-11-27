@@ -45,6 +45,13 @@ build/
 Build/
 build-*/
 
+# Fuzzing artifacts
+crash-*
+leak-*
+timeout-*
+oom-*
+tests/fuzz/corpus/
+
 # CMake generated files
 CMakeFiles/
 CMakeCache.txt
