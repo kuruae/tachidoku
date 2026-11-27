@@ -1,7 +1,10 @@
 #include "cli/output.hpp"
 
+#include <atomic>
+#include <format>
 #include <glaze/glaze.hpp>
 #include <print>
+#include <unistd.h>
 
 namespace cli {
 
@@ -15,6 +18,9 @@ auto print_usage(std::optional<std::string_view> topic) -> void {
         std::println(
             stderr,
             "      --skip-unmapped  Skip unmapped manga instead of assigning a placeholder value");
+        std::println(stderr,
+                     "      --no-infer       Disable automatic viewer mode and NSFW content rating "
+                     "inference");
         return;
     }
 
@@ -67,10 +73,32 @@ auto print_summary(const pipeline::ConvertResult& result) -> void {
 [[nodiscard]] auto write_backup_file(const std::filesystem::path& path,
                                      const aidoku::Backup& backup)
     -> std::expected<void, CliError> {
-    std::string scratch_buffer{};
-    const auto error_ctx = glz::write_file_json(backup, path.string(), scratch_buffer);
-    if (error_ctx) {
+    const auto parent_dir = path.parent_path().empty() ? std::filesystem::path{"."}
+                                                       : path.parent_path();
+    std::error_code ec;
+    std::filesystem::create_directories(parent_dir, ec);
+    if (ec) {
         return std::unexpected{CliError::FileWriteError};
+    }
+
+    static std::atomic<std::uint64_t> s_temp_counter{0};
+    const auto tmp_path =
+        parent_dir / std::format(".{}.tmp.{}.{}",
+                                 path.filename().string(),
+                                 ::getpid(),
+                                 s_temp_counter.fetch_add(1, std::memory_order_relaxed));
+
+    std::string scratch_buffer{};
+    const auto error_ctx = glz::write_file_json(backup, tmp_path.string(), scratch_buffer);
+    if (error_ctx) {
+        std::filesystem::remove(tmp_path, ec);
+        return std::unexpected{CliError::FileWriteError};
+    }
+
+    std::filesystem::rename(tmp_path, path, ec);
+    if (ec) {
+        std::filesystem::remove(tmp_path, ec);
+        return std::unexpected{CliError::FileRenameError};
     }
 
     return {};

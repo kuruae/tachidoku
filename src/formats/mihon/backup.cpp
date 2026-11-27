@@ -2,6 +2,8 @@
 
 #include <utility>
 
+#include "core/limits.hpp"
+
 namespace mihon {
 namespace {
 
@@ -39,9 +41,14 @@ assign(T& out, std::expected<U, pb::Error>&& value) noexcept(std::is_nothrow_ass
 
 template <typename T, typename U>
     requires requires(std::vector<T>& vec, U&& val) { vec.push_back(std::forward<U>(val)); }
-[[nodiscard]] auto append(std::vector<T>& out, std::expected<U, pb::Error>&& value) -> Status {
+[[nodiscard]] auto append(std::vector<T>& out,
+                          std::expected<U, pb::Error>&& value,
+                          std::size_t max_limit = 0) -> Status {
     if (!value) {
         return std::unexpected{value.error()};
+    }
+    if (max_limit > 0 && out.size() >= max_limit) {
+        return std::unexpected{pb::Error::ResourceLimitExceeded};
     }
     out.push_back(std::move(*value));
     return {};
@@ -65,6 +72,9 @@ template <typename T, typename U>
             auto v = sub.read_int64();
             if (!v) {
                 return std::unexpected{v.error()};
+            }
+            if (out.size() >= core::limits::max_categories) {
+                return std::unexpected{pb::Error::ResourceLimitExceeded};
             }
             out.push_back(*v);
         }
@@ -432,8 +442,11 @@ auto parse_manga(std::span<const std::byte> bytes) -> std::expected<Manga, pb::E
                 break;
             case 16:
                 st = expect_wire(*tag, WireType::LengthDelimited).and_then([&] {
-                    return reader.read_len_bytes().and_then(
-                        [&](auto sub) { return append(manga.chapters, parse_chapter(sub)); });
+                    return reader.read_len_bytes().and_then([&](auto sub) {
+                        return append(manga.chapters,
+                                      parse_chapter(sub),
+                                      core::limits::max_chapters_per_manga);
+                    });
                 });
                 break;
             case 17:
@@ -441,8 +454,11 @@ auto parse_manga(std::span<const std::byte> bytes) -> std::expected<Manga, pb::E
                 break;
             case 18:
                 st = expect_wire(*tag, WireType::LengthDelimited).and_then([&] {
-                    return reader.read_len_bytes().and_then(
-                        [&](auto sub) { return append(manga.tracking, parse_tracking(sub)); });
+                    return reader.read_len_bytes().and_then([&](auto sub) {
+                        return append(manga.tracking,
+                                      parse_tracking(sub),
+                                      core::limits::max_tracks_per_manga);
+                    });
                 });
                 break;
             case 100:
@@ -462,8 +478,10 @@ auto parse_manga(std::span<const std::byte> bytes) -> std::expected<Manga, pb::E
                 break;
             case 104:
                 st = expect_wire(*tag, WireType::LengthDelimited).and_then([&] {
-                    return reader.read_len_bytes().and_then(
-                        [&](auto sub) { return append(manga.history, parse_history(sub)); });
+                    return reader.read_len_bytes().and_then([&](auto sub) {
+                        return append(
+                            manga.history, parse_history(sub), core::limits::max_history_per_manga);
+                    });
                 });
                 break;
             case 105:
@@ -540,21 +558,27 @@ auto parse_backup(std::span<const std::byte> bytes) -> std::expected<Backup, pb:
         switch (tag->field_number) {
             case 1:
                 st = expect_wire(*tag, WireType::LengthDelimited).and_then([&] {
-                    return reader.read_len_bytes().and_then(
-                        [&](auto sub) { return append(backup.backup_manga, parse_manga(sub)); });
+                    return reader.read_len_bytes().and_then([&](auto sub) {
+                        return append(
+                            backup.backup_manga, parse_manga(sub), core::limits::max_backup_manga);
+                    });
                 });
                 break;
             case 2:
                 st = expect_wire(*tag, WireType::LengthDelimited).and_then([&] {
                     return reader.read_len_bytes().and_then([&](auto sub) {
-                        return append(backup.backup_categories, parse_category(sub));
+                        return append(backup.backup_categories,
+                                      parse_category(sub),
+                                      core::limits::max_categories);
                     });
                 });
                 break;
             case 101:
                 st = expect_wire(*tag, WireType::LengthDelimited).and_then([&] {
-                    return reader.read_len_bytes().and_then(
-                        [&](auto sub) { return append(backup.backup_sources, parse_source(sub)); });
+                    return reader.read_len_bytes().and_then([&](auto sub) {
+                        return append(
+                            backup.backup_sources, parse_source(sub), core::limits::max_sources);
+                    });
                 });
                 break;
             default:

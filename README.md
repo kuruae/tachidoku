@@ -36,6 +36,9 @@ tachidoku convert <input.tachibk> <output.aib>
 # Drop unmapped sources instead of assigning fallback
 tachidoku convert <input.tachibk> <output.aib> --skip-unmapped
 
+# Disable heuristic viewer mode and NSFW rating inference
+tachidoku convert <input.tachibk> <output.aib> --no-infer
+
 # Dump raw Protobuf wire structure to stderr (debugging)
 tachidoku dump <input.tachibk>
 

@@ -24,12 +24,22 @@ namespace {
 }
 
 [[nodiscard]] auto run_convert(const ConvertCommand& cmd) -> std::expected<void, AppError> {
+    std::error_code ec;
+    const bool same_file =
+        (cmd.input_path == cmd.output_path) ||
+        (std::filesystem::equivalent(cmd.input_path, cmd.output_path, ec) && !ec);
+    if (same_file) {
+        return std::unexpected{AppError{
+            CliError::SameFileError,
+            std::format("input and output paths must be different: {}", cmd.input_path.string())}};
+    }
+
     return read_backup_file(cmd.input_path)
         .and_then([&](const std::vector<std::byte>& decompressed) {
             const pipeline::ConvertOptions opts{
                 .skip_unmapped_sources = cmd.skip_unmapped,
                 .unmapped_source_id = "unmapped",
-                .infer_viewer_and_nsfw = true,
+                .infer_viewer_and_nsfw = !cmd.no_infer,
             };
 
             return pipeline::convert_mihon_to_aidoku(decompressed, opts)

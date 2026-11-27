@@ -180,3 +180,30 @@ source_registry_test = executable(
   dependencies: [glaze_dep],
 )
 test('source_registry', source_registry_test)
+
+cli_test = executable(
+  'cli_test',
+  files(
+    'tests/cli_test.cpp',
+    'src/cli/options.cpp',
+    'src/cli/output.cpp',
+    'src/cli/runner.cpp',
+    'src/pipeline/convert.cpp',
+    'src/core/mapped_file.cpp',
+    'src/core/gunzip.cpp',
+    'src/pb/wire.cpp',
+    'src/pb/dump.cpp',
+    'src/formats/mihon/backup.cpp',
+    'src/formats/mihon/to_ir.cpp',
+    'src/formats/aidoku/from_ir.cpp',
+    'src/transform/source_registry.cpp',
+    'src/transform/normalize.cpp',
+  ),
+  include_directories: inc,
+  dependencies: [
+    enchantum_dep,
+    glaze_dep,
+    libdeflate_dep,
+  ],
+)
+test('cli', cli_test)

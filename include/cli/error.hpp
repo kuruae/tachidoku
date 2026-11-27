@@ -18,6 +18,8 @@ enum struct CliError {
     TooManyArguments,
     UnknownOption,
     FileWriteError,
+    FileRenameError,
+    SameFileError,
     JsonSerializationError,
 };
 

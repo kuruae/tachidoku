@@ -30,6 +30,7 @@ enum struct Error {
     InvalidWireType,
     InvalidFieldNumber,
     MaxDepthExceeded,
+    ResourceLimitExceeded,
 };
 
 [[nodiscard]] inline constexpr auto to_size(std::uint64_t len) noexcept

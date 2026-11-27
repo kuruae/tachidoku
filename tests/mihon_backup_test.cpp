@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "core/limits.hpp"
 #include "formats/mihon/backup.hpp"
 #include "pb/wire.hpp"
 #include "test_helpers.hpp"
@@ -383,6 +384,29 @@ void test_backup_root_parser() {
     CHECK_EQ(b->backup_sources[0].source_id, 1001);
 }
 
+void test_resource_limits() {
+    std::vector<std::byte> manga_wire;
+    encode_string_field(manga_wire, 2, "/manga/limit");
+    encode_string_field(manga_wire, 3, "Limit Manga");
+
+    std::vector<std::byte> packed_categories;
+    for (std::size_t i = 0; i <= core::limits::max_categories; ++i) {
+        encode_varint(packed_categories, i + 1);
+    }
+    encode_tag(manga_wire, 17, pb::WireType::LengthDelimited);
+    encode_varint(manga_wire, packed_categories.size());
+    manga_wire.insert(manga_wire.end(), packed_categories.begin(), packed_categories.end());
+
+    std::vector<std::byte> backup_wire;
+    encode_tag(backup_wire, 1, pb::WireType::LengthDelimited);
+    encode_varint(backup_wire, manga_wire.size());
+    backup_wire.insert(backup_wire.end(), manga_wire.begin(), manga_wire.end());
+
+    auto b = mihon::parse_backup(backup_wire);
+    REQUIRE(!b.has_value());
+    CHECK(b.error() == pb::Error::ResourceLimitExceeded);
+}
+
 } // namespace
 
 int main() {
@@ -392,6 +416,7 @@ int main() {
     test_category_and_source_parser();
     test_manga_parser_full();
     test_backup_root_parser();
+    test_resource_limits();
 
     if (test::g_failures == 0) {
         std::println("All mihon backup tests passed!");
