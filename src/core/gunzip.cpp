@@ -72,10 +72,13 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
 
     std::size_t out_nbytes_avail{};
 
+    std::byte dummy{};
+    void* const out_ptr = output.empty() ? &dummy : output.data();
+
     const libdeflate_result result = libdeflate_gzip_decompress(decompressor.get(),
                                                                 compressed.data(),
                                                                 compressed.size(),
-                                                                output.data(),
+                                                                out_ptr,
                                                                 output.size(),
                                                                 &out_nbytes_avail);
 

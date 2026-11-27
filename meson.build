@@ -249,4 +249,16 @@ if get_option('fuzzing')
     cpp_args: fuzz_flags,
     link_args: fuzz_flags,
   )
+
+  executable(
+    'fuzz_gunzip',
+    files(
+      'tests/fuzz/fuzz_gunzip.cpp',
+      'src/core/gunzip.cpp',
+    ),
+    include_directories: inc,
+    dependencies: [libdeflate_dep],
+    cpp_args: fuzz_flags,
+    link_args: fuzz_flags,
+  )
 endif
