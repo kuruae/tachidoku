@@ -37,9 +37,8 @@ namespace {
                     [](pb::Error err) { return AppError{err, "Mihon protobuf backup parsing"}; });
         })
         .and_then([&](const pipeline::ConvertResult& result) {
-            print_summary(result);
-
             return write_backup_file(cmd.output_path, result.backup)
+                .transform([&] { print_summary(result); })
                 .transform_error(
                     [&](CliError err) { return AppError{err, cmd.output_path.string()}; });
         });
