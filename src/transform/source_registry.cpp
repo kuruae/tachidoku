@@ -1,9 +1,9 @@
 #include "transform/source_registry.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 
 #include "source_tables.hpp"
 
@@ -243,31 +243,40 @@ inline constexpr SourceRule RULES[] = {
     },
 };
 
-[[nodiscard]] const std::unordered_map<std::uint64_t, const SourceRule*>& get_id_map() {
-    static const auto map = [] {
-        std::unordered_map<std::uint64_t, const SourceRule*> m;
-        for (const auto& rule : RULES) {
-            for (const auto id : rule.tachi_source_ids) {
-                m[id] = &rule;
-            }
-        }
-        return m;
-    }();
-    return map;
+[[nodiscard]] consteval auto total_source_id_count() noexcept -> std::size_t {
+    std::size_t count{0};
+    for (const auto& rule : RULES) {
+        count += rule.tachi_source_ids.size();
+    }
+    return count;
 }
+
+[[nodiscard]] consteval auto build_id_table() -> std::array<IdEntry, total_source_id_count()> {
+    std::array<IdEntry, total_source_id_count()> table{};
+    std::size_t idx{0};
+
+    for (const auto& rule : RULES) {
+        for (const auto id : rule.tachi_source_ids) {
+            table[idx++] = {.id = id, .rule = &rule};
+        }
+    }
+    std::ranges::sort(table, {}, &IdEntry::id);
+    return table;
+}
+
+constexpr auto ID_TABLE = build_id_table();
 
 } // namespace
 
-auto find_source_rule(std::uint64_t tachi_source_id) noexcept -> const SourceRule* {
-    const auto& map = get_id_map();
-    const auto it = map.find(tachi_source_id);
-    if (it != map.end()) {
-        return it->second;
+auto find_source_rule(std::uint64_t tachi_source_id) -> const SourceRule* {
+    const auto it = std::ranges::lower_bound(ID_TABLE, tachi_source_id, {}, &IdEntry::id);
+    if (it != ID_TABLE.end() && it->id == tachi_source_id) {
+        return it->rule;
     }
     return nullptr;
 }
 
-auto find_source_rule(std::string_view source_id_str) noexcept -> const SourceRule* {
+auto find_source_rule(std::string_view source_id_str) -> const SourceRule* {
     if (!source_id_str.empty() && source_id_str.front() >= '0' && source_id_str.front() <= '9') {
         std::uint64_t id = 0;
         const auto [ptr, ec] =

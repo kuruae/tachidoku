@@ -17,8 +17,13 @@ struct SourceRule {
     NormalizerFn normalize_chapter_id = nullptr;
 };
 
-[[nodiscard]] auto find_source_rule(std::uint64_t tachi_source_id) noexcept -> const SourceRule*;
+struct IdEntry {
+    std::uint64_t id;
+    const SourceRule* rule;
+};
 
-[[nodiscard]] auto find_source_rule(std::string_view source_id_str) noexcept -> const SourceRule*;
+[[nodiscard]] auto find_source_rule(std::uint64_t tachi_source_id) -> const SourceRule*;
+
+[[nodiscard]] auto find_source_rule(std::string_view source_id_str) -> const SourceRule*;
 
 } // namespace transform
