@@ -14,6 +14,14 @@ template <typename T>
 auto format_val(const T& val) {
     if constexpr (std::is_same_v<T, std::byte>) {
         return static_cast<std::uint32_t>(static_cast<std::uint8_t>(val));
+    } else if constexpr (requires {
+                             val.value();
+                             val.has_value();
+                         }) {
+        if (val.has_value()) {
+            return format_val(*val);
+        }
+        return std::string{"nullopt"};
     } else if constexpr (requires { val.string(); }) {
         return val.string();
     } else if constexpr (std::is_pointer_v<T>) {

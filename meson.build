@@ -207,3 +207,30 @@ cli_test = executable(
   ],
 )
 test('cli', cli_test)
+
+e2e_test = executable(
+  'e2e_test',
+  files(
+    'tests/e2e_test.cpp',
+    'src/cli/options.cpp',
+    'src/cli/output.cpp',
+    'src/cli/runner.cpp',
+    'src/pipeline/convert.cpp',
+    'src/core/mapped_file.cpp',
+    'src/core/gunzip.cpp',
+    'src/pb/wire.cpp',
+    'src/pb/dump.cpp',
+    'src/formats/mihon/backup.cpp',
+    'src/formats/mihon/to_ir.cpp',
+    'src/formats/aidoku/from_ir.cpp',
+    'src/transform/source_registry.cpp',
+    'src/transform/normalize.cpp',
+  ),
+  include_directories: inc,
+  dependencies: [
+    enchantum_dep,
+    glaze_dep,
+    libdeflate_dep,
+  ],
+)
+test('e2e', e2e_test)
