@@ -79,7 +79,20 @@ libdeflate_dep = declare_dependency(
   ),
 )
 
-inc = include_directories('include')
+version_conf = configuration_data()
+version_conf.set('TACHIDOKU_VERSION', meson.project_version())
+version_parts = meson.project_version().split('.')
+version_conf.set('TACHIDOKU_VERSION_MAJOR', version_parts[0])
+version_conf.set('TACHIDOKU_VERSION_MINOR', version_parts[1])
+version_conf.set('TACHIDOKU_VERSION_PATCH', version_parts[2])
+
+version_h = configure_file(
+  input: 'include/version.hpp.in',
+  output: 'version.hpp',
+  configuration: version_conf,
+)
+
+inc = include_directories('include', '.')
 
 src_files = files(
   'src/main.cpp',

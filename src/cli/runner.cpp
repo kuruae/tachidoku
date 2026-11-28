@@ -8,6 +8,7 @@
 #include "pb/dump.hpp"
 #include "pb/wire.hpp"
 #include "pipeline/convert.hpp"
+#include "version.hpp"
 
 namespace cli {
 
@@ -74,6 +75,11 @@ namespace {
     return {};
 }
 
+[[nodiscard]] auto run_version() -> std::expected<void, AppError> {
+    std::println(stdout, "tachidoku {}", version::string);
+    return {};
+}
+
 } // namespace
 
 [[nodiscard]] auto run_command(const Command& command) -> std::expected<void, AppError> {
@@ -86,6 +92,8 @@ namespace {
                 return run_dump(cmd);
             } else if constexpr (std::is_same_v<T, HelpCommand>) {
                 return run_help(cmd);
+            } else if constexpr (std::is_same_v<T, VersionCommand>) {
+                return run_version();
             }
         },
         command);

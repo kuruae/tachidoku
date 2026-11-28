@@ -41,6 +41,7 @@ auto print_usage(std::optional<std::string_view> topic) -> void {
                  "  help [command]            Show help for tachidoku or a specific command");
     std::println(stderr, "\nOptions:");
     std::println(stderr, "  -h, --help                Show this help message");
+    std::println(stderr, "  -v, --version             Show version information");
 }
 
 auto print_summary(const pipeline::ConvertResult& result) -> void {

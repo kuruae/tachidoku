@@ -25,7 +25,9 @@ struct HelpCommand {
     std::optional<std::string> topic;
 };
 
-using Command = std::variant<ConvertCommand, DumpCommand, HelpCommand>;
+struct VersionCommand {};
+
+using Command = std::variant<ConvertCommand, DumpCommand, HelpCommand, VersionCommand>;
 
 [[nodiscard]] auto parse_command(int argc, char* argv[]) -> std::expected<Command, AppError>;
 

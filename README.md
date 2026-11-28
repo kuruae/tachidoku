@@ -19,7 +19,21 @@ into [Aidoku](https://github.com/Aidoku/Aidoku) backups (`.aib`), from the comma
 
 Requires [Meson](https://mesonbuild.com), Ninja and a C++23 compiler with
 `<print>` and `std::expected` (GCC 14+ or Clang 18+ with a recent standard library).
-Dependencies are vendored in `third_party/`; nothing else to install.
+
+Clone recursively to fetch vendored submodules (`third_party/glaze` and `third_party/libdeflate`):
+
+```bash
+git clone --recursive https://codeberg.org/kuru/tachidoku.git
+cd tachidoku
+```
+
+If you already cloned without `--recursive`, initialize them with:
+
+```bash
+git submodule update --init --recursive
+```
+
+Then build with Meson:
 
 ```bash
 meson setup build
@@ -42,10 +56,11 @@ tachidoku convert <input.tachibk> <output.aib> --no-infer
 # Dump raw Protobuf wire structure to stderr (debugging)
 tachidoku dump <input.tachibk>
 
-# Help
+# Help and version
 tachidoku --help
 tachidoku convert --help
 tachidoku dump --help
+tachidoku --version
 ```
 
 Example:

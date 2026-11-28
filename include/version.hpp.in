@@ -1,0 +1,14 @@
+#pragma once
+
+#include <string_view>
+
+namespace version {
+
+// clang-format off
+inline constexpr std::string_view string = "@TACHIDOKU_VERSION@";
+inline constexpr int major = @TACHIDOKU_VERSION_MAJOR@;
+inline constexpr int minor = @TACHIDOKU_VERSION_MINOR@;
+inline constexpr int patch = @TACHIDOKU_VERSION_PATCH@;
+// clang-format on
+
+} // namespace version

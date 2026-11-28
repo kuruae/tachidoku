@@ -102,6 +102,10 @@ namespace {
         return HelpCommand{.topic = std::nullopt};
     }
 
+    if (command_name == "-v"sv || command_name == "--version"sv || command_name == "version"sv) {
+        return VersionCommand{};
+    }
+
     const std::span<const std::string_view> remaining{tokens.data() + 1, tokens.size() - 1};
 
     if (command_name == "convert"sv) {

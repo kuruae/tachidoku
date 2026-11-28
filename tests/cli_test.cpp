@@ -76,6 +76,26 @@ void test_cli_parsing() {
         CHECK_EQ(std::get<cli::HelpCommand>(*cmd).topic.value_or(""), "convert");
     }
 
+    // Version command
+    {
+        const char* argv[] = {"tachidoku", "--version"};
+        auto cmd = cli::parse_command(2, const_cast<char**>(argv));
+        REQUIRE(cmd.has_value());
+        REQUIRE(std::holds_alternative<cli::VersionCommand>(*cmd));
+    }
+    {
+        const char* argv[] = {"tachidoku", "-v"};
+        auto cmd = cli::parse_command(2, const_cast<char**>(argv));
+        REQUIRE(cmd.has_value());
+        REQUIRE(std::holds_alternative<cli::VersionCommand>(*cmd));
+    }
+    {
+        const char* argv[] = {"tachidoku", "version"};
+        auto cmd = cli::parse_command(2, const_cast<char**>(argv));
+        REQUIRE(cmd.has_value());
+        REQUIRE(std::holds_alternative<cli::VersionCommand>(*cmd));
+    }
+
     // Dump command
     {
         const char* argv[] = {"tachidoku", "dump", "input.tachibk"};
