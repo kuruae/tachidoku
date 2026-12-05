@@ -4,7 +4,6 @@
 #include <format>
 #include <limits>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -12,15 +11,13 @@
 #include <utility>
 #include <vector>
 
-#include "core/string.hpp"
-
 namespace aidoku {
 namespace {
 
 struct Context {
     std::vector<ir::Issue>& issues;
 
-    void warn(std::string context, std::string message) {
+    auto warn(std::string context, std::string message) -> void {
         issues.push_back({std::move(context), std::move(message)});
     }
 };

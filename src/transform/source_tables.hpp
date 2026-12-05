@@ -4,7 +4,7 @@
 
 namespace transform::tables {
 
-inline constexpr std::uint64_t MANGADEX_IDS[] = {
+inline constexpr std::uint64_t mangadex_ids[] = {
     4638673959522768501ULL, 987803387023224960ULL,  3339599426223341161ULL, 9127464796236242233ULL,
     1553736397938752611ULL, 3601180820582582605ULL, 4150470519566206911ULL, 5463447640980279236ULL,
     1347402746269051958ULL, 5860541308324630662ULL, 5148895169070562838ULL, 1493666528525752601ULL,
@@ -23,7 +23,7 @@ inline constexpr std::uint64_t MANGADEX_IDS[] = {
     9194073792736219759ULL,
 };
 
-inline constexpr std::uint64_t MANGAPLUS_IDS[] = {
+inline constexpr std::uint64_t mangaplus_ids[] = {
     1998944621602463790ULL, // en
     1286073245950890830ULL, // es
     7642759409549978864ULL, // fr
@@ -35,7 +35,7 @@ inline constexpr std::uint64_t MANGAPLUS_IDS[] = {
     1893513843840146580ULL, // de
 };
 
-inline constexpr std::uint64_t MANGAFIRE_IDS[] = {
+inline constexpr std::uint64_t mangafire_ids[] = {
     6084907896154116083ULL,
     8098539940032331958ULL,
     3849324770075062403ULL,
@@ -45,35 +45,35 @@ inline constexpr std::uint64_t MANGAFIRE_IDS[] = {
     7842137233968841729ULL,
 };
 
-inline constexpr std::uint64_t COMIX_IDS[] = {
+inline constexpr std::uint64_t comix_ids[] = {
     7537715367149829912ULL,
 };
 
-inline constexpr std::uint64_t ASURASCANS_IDS[] = {
+inline constexpr std::uint64_t asurascans_ids[] = {
     6247824327199706550ULL,
 };
 
-inline constexpr std::uint64_t MANGAKAKALOT_IDS[] = {
+inline constexpr std::uint64_t mangakakalot_ids[] = {
     2528986671771677900ULL,
 };
 
-inline constexpr std::uint64_t TCBSCANS_IDS[] = {
+inline constexpr std::uint64_t tcbscans_ids[] = {
     1435116756378369709ULL,
 };
 
-inline constexpr std::uint64_t WEEBCENTRAL_IDS[] = {
+inline constexpr std::uint64_t weebcentral_ids[] = {
     2131019126180322627ULL,
 };
 
-inline constexpr std::uint64_t BATCAVE_IDS[] = {
+inline constexpr std::uint64_t batcave_ids[] = {
     7422099479605463706ULL,
 };
 
-inline constexpr std::uint64_t READCOMICSONLINE_IDS[] = {
+inline constexpr std::uint64_t readcomicsonline_ids[] = {
     7185601298150078890ULL,
 };
 
-inline constexpr std::uint64_t MANGADOT_IDS[] = {
+inline constexpr std::uint64_t mangadot_ids[] = {
     4735885360393755385ULL, 626361877295636066ULL,  1214640310680383515ULL, 5133570518916566066ULL,
     8740468699151734392ULL, 6349207918477337222ULL, 4621039982977056475ULL, 4728703871864086205ULL,
     2106727426891515868ULL, 4126429070202050423ULL, 1104434747623062236ULL, 182506561627032263ULL,

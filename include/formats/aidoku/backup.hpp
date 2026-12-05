@@ -8,6 +8,12 @@
 
 namespace aidoku {
 
+enum struct MangaContentRating : std::int32_t {
+    Safe = 0,
+    Suggestive = 1,
+    Nsfw = 2,
+};
+
 enum struct MangaViewer : std::int32_t {
     Default = 0,
     RTL = 1,

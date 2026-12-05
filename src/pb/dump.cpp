@@ -6,14 +6,15 @@
 #include <format>
 #include <iterator>
 
+#include "core/limits.hpp"
+
 namespace pb {
 namespace {
 
 // probes whether a byte span is a structurally valid protobuf message
 // to distinguish nested sub messgaes from byte strings.
 [[nodiscard]] auto is_valid_message(ByteReader reader, std::size_t depth) noexcept -> bool {
-    static constexpr std::size_t max_depth = 50zu;
-    if (reader.empty() || depth >= max_depth) {
+    if (reader.empty() || depth >= limits::max_depth) {
         return false;
     }
 
@@ -39,9 +40,9 @@ namespace {
 [[nodiscard]] auto
 dump_impl(std::string& out, ByteReader& reader, std::size_t indent, std::size_t depth)
     -> std::expected<void, Error> {
-    static constexpr auto max_depth = 50zu;
-    if (depth >= max_depth) {
-        std::format_to(std::back_inserter(out), "Max Depth Exceeded ({}/{})\n", depth, max_depth);
+    if (depth >= limits::max_depth) {
+        std::format_to(
+            std::back_inserter(out), "Max Depth Exceeded ({}/{})\n", depth, limits::max_depth);
         return std::unexpected{Error::MaxDepthExceeded};
     }
 

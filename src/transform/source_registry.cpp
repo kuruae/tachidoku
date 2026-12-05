@@ -163,81 +163,81 @@ namespace {
     return std::string(url);
 }
 
-inline constexpr SourceRule RULES[] = {
+inline constexpr SourceRule rules[] = {
     {
         .name = "MangaDex",
         .aidoku_id = "multi.mangadex",
-        .tachi_source_ids = tables::MANGADEX_IDS,
+        .tachi_source_ids = tables::mangadex_ids,
         .normalize_manga_id = mangadex_manga_id,
         .normalize_chapter_id = mangadex_chapter_id,
     },
     {
         .name = "MangaPlus",
         .aidoku_id = "multi.mangaplus",
-        .tachi_source_ids = tables::MANGAPLUS_IDS,
+        .tachi_source_ids = tables::mangaplus_ids,
         .normalize_manga_id = mangaplus_manga_id,
         .normalize_chapter_id = mangaplus_chapter_id,
     },
     {
         .name = "MangaFire",
         .aidoku_id = "multi.mangafire",
-        .tachi_source_ids = tables::MANGAFIRE_IDS,
+        .tachi_source_ids = tables::mangafire_ids,
         .normalize_manga_id = mangafire_manga_id,
         .normalize_chapter_id = mangafire_chapter_id,
     },
     {
         .name = "Comix",
         .aidoku_id = "en.comix",
-        .tachi_source_ids = tables::COMIX_IDS,
+        .tachi_source_ids = tables::comix_ids,
         .normalize_manga_id = comix_manga_id,
         .normalize_chapter_id = comix_chapter_id,
     },
     {
         .name = "AsuraScans",
         .aidoku_id = "en.asurascans",
-        .tachi_source_ids = tables::ASURASCANS_IDS,
+        .tachi_source_ids = tables::asurascans_ids,
         .normalize_manga_id = slug_id,
         .normalize_chapter_id = slug_id,
     },
     {
         .name = "Mangakakalot",
         .aidoku_id = "en.mangakakalot",
-        .tachi_source_ids = tables::MANGAKAKALOT_IDS,
+        .tachi_source_ids = tables::mangakakalot_ids,
         .normalize_manga_id = identity_id,
         .normalize_chapter_id = identity_id,
     },
     {
         .name = "TCB Scans",
         .aidoku_id = "en.tcbscans",
-        .tachi_source_ids = tables::TCBSCANS_IDS,
+        .tachi_source_ids = tables::tcbscans_ids,
         .normalize_manga_id = identity_id,
         .normalize_chapter_id = identity_id,
     },
     {
         .name = "Weeb Central",
         .aidoku_id = "en.weebcentral",
-        .tachi_source_ids = tables::WEEBCENTRAL_IDS,
+        .tachi_source_ids = tables::weebcentral_ids,
         .normalize_manga_id = identity_id,
         .normalize_chapter_id = identity_id,
     },
     {
         .name = "BatCave",
         .aidoku_id = "en.batcave",
-        .tachi_source_ids = tables::BATCAVE_IDS,
+        .tachi_source_ids = tables::batcave_ids,
         .normalize_manga_id = identity_id,
         .normalize_chapter_id = identity_id,
     },
     {
         .name = "Read Comics Online",
         .aidoku_id = "en.readcomicsonline",
-        .tachi_source_ids = tables::READCOMICSONLINE_IDS,
+        .tachi_source_ids = tables::readcomicsonline_ids,
         .normalize_manga_id = slug_id,
         .normalize_chapter_id = slug_id,
     },
     {
         .name = "MangaDot",
         .aidoku_id = "multi.mangadotnet",
-        .tachi_source_ids = tables::MANGADOT_IDS,
+        .tachi_source_ids = tables::mangadot_ids,
         .normalize_manga_id = identity_id,
         .normalize_chapter_id = mangadot_chapter_id,
     },
@@ -245,7 +245,7 @@ inline constexpr SourceRule RULES[] = {
 
 [[nodiscard]] consteval auto total_source_id_count() noexcept -> std::size_t {
     std::size_t count{0};
-    for (const auto& rule : RULES) {
+    for (const auto& rule : rules) {
         count += rule.tachi_source_ids.size();
     }
     return count;
@@ -255,7 +255,7 @@ inline constexpr SourceRule RULES[] = {
     std::array<IdEntry, total_source_id_count()> table{};
     std::size_t idx{0};
 
-    for (const auto& rule : RULES) {
+    for (const auto& rule : rules) {
         for (const auto id : rule.tachi_source_ids) {
             table[idx++] = {.id = id, .rule = &rule};
         }
@@ -264,7 +264,7 @@ inline constexpr SourceRule RULES[] = {
     return table;
 }
 
-constexpr auto ID_TABLE = build_id_table();
+constexpr auto id_table = build_id_table();
 
 [[nodiscard]] consteval auto
 has_duplicate_ids(const std::array<IdEntry, total_source_id_count()>& table) -> bool {
@@ -276,13 +276,13 @@ has_duplicate_ids(const std::array<IdEntry, total_source_id_count()>& table) -> 
     return false;
 }
 
-static_assert(!has_duplicate_ids(ID_TABLE), "Duplicate Tachiyomi source ID detected in RULES");
+static_assert(!has_duplicate_ids(id_table), "Duplicate Tachiyomi source ID detected in rules");
 
 } // namespace
 
 auto find_source_rule(std::uint64_t tachi_source_id) -> const SourceRule* {
-    const auto it = std::ranges::lower_bound(ID_TABLE, tachi_source_id, {}, &IdEntry::id);
-    if (it != ID_TABLE.end() && it->id == tachi_source_id) {
+    const auto it = std::ranges::lower_bound(id_table, tachi_source_id, {}, &IdEntry::id);
+    if (it != id_table.end() && it->id == tachi_source_id) {
         return it->rule;
     }
     return nullptr;
@@ -298,7 +298,7 @@ auto find_source_rule(std::string_view source_id_str) -> const SourceRule* {
         }
     }
 
-    for (const auto& rule : RULES) {
+    for (const auto& rule : rules) {
         if (rule.aidoku_id == source_id_str) {
             return &rule;
         }

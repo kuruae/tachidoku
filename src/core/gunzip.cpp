@@ -38,7 +38,7 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
 
 [[nodiscard]] auto decompress(std::span<const std::byte> compressed) noexcept
     -> std::expected<std::vector<std::byte>, Error> {
-    if (compressed.size() > max_compressed_size) {
+    if (compressed.size() > limits::max_compressed_size) {
         return std::unexpected{Error::InputTooLarge};
     }
 
@@ -47,7 +47,7 @@ using DecompressorPtr = std::unique_ptr<libdeflate_decompressor, DecompressorDel
         return std::unexpected{isize.error()};
     }
 
-    if (*isize > max_uncompressed_size) {
+    if (*isize > limits::max_uncompressed_size) {
         return std::unexpected{Error::OutputTooLarge};
     }
 

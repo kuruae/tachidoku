@@ -14,7 +14,7 @@ struct Context {
     std::vector<ir::Issue>& issues;
     const std::unordered_map<std::int64_t, std::string_view>& category_map;
 
-    void warn(std::string context, std::string message) {
+    auto warn(std::string context, std::string message) -> void {
         issues.push_back({std::move(context), std::move(message)});
     }
 };

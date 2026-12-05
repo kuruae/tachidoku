@@ -24,6 +24,7 @@ extra_warnings = [
   '-Wno-interference-size',
   '-Wsign-conversion',
   '-Wdouble-promotion',
+  '-Wswitch',
 ]
 
 add_project_arguments(

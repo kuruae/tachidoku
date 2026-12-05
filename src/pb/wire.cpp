@@ -32,7 +32,7 @@ constexpr std::uint64_t max_field_number = (1ULL << 29) - 1;
     int shift = 0;
 
     // varints encode at most 64 bits over up to 10 bytes
-    for (size_t i{}; i < 10; ++i) {
+    for (std::size_t i{}; i < 10; ++i) {
         auto current_byte = read_byte();
         if (!current_byte) {
             return std::unexpected{current_byte.error()};
