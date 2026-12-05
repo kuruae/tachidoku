@@ -46,6 +46,13 @@ glaze_dep = declare_dependency(
   ),
 )
 
+nanobench_dep = declare_dependency(
+  include_directories: include_directories(
+    'third_party/nanobench/include',
+    is_system: true,
+  ),
+)
+
 libdeflate_sources = files(
   'third_party/libdeflate/lib/adler32.c',
   'third_party/libdeflate/lib/crc32.c',
@@ -306,3 +313,39 @@ if get_option('fuzzing')
     link_args: fuzz_flags,
   )
 endif
+
+bench_sources = files(
+  'bench/benchmark.cpp',
+  'src/pipeline/convert.cpp',
+  'src/core/mapped_file.cpp',
+  'src/core/gunzip.cpp',
+  'src/pb/wire.cpp',
+  'src/formats/mihon/backup.cpp',
+  'src/formats/mihon/to_ir.cpp',
+  'src/formats/aidoku/from_ir.cpp',
+  'src/transform/source_registry.cpp',
+  'src/transform/normalize.cpp',
+)
+bench_deps = [glaze_dep, libdeflate_dep, nanobench_dep]
+bench_cpp_args = []
+
+protoc_prog = find_program('protoc', required: false)
+protobuf_dep = dependency('protobuf', required: false)
+if protoc_prog.found() and protobuf_dep.found()
+  protoc_gen = generator(
+    protoc_prog,
+    output: ['@BASENAME@.pb.cc', '@BASENAME@.pb.h'],
+    arguments: ['--proto_path=@CURRENT_SOURCE_DIR@/bench', '--cpp_out=@BUILD_DIR@', '@INPUT@'],
+  )
+  bench_sources += protoc_gen.process('bench/mihon.proto')
+  bench_deps += protobuf_dep
+  bench_cpp_args += ['-DTACHIDOKU_BENCH_PROTOBUF']
+endif
+
+executable(
+  'tachidoku_bench',
+  bench_sources,
+  include_directories: inc,
+  dependencies: bench_deps,
+  cpp_args: bench_cpp_args,
+)

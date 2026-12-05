@@ -14,3 +14,8 @@
 - Location: `third_party/libdeflate`
 - Upstream: https://github.com/ebiggers/libdeflate.git
 - Note: Git submodule.
+
+## nanobench
+- Location: `third_party/nanobench/`
+- Upstream: https://github.com/martinus/nanobench
+- Note: Vendored single header (`nanobench.h`), not a git submodule.

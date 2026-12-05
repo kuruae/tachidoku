@@ -88,6 +88,10 @@ Everything runs locally; nothing is uploaded. Backups can contain personal data,
 Each stage is a separate layer with its own tests, and the IR is
 the only place that decouples the format models.
 
+## Performance
+
+In release (`-O3`) `nanobench` runs on a 2.25 MB decompressed backup (115 manga, 17,165 chapters), the hand-written `pb::decode` parser runs at **~709 MB/s** (`1.41 ns/B`), ~1.49x faster than standard `libprotobuf::ParseFromArray` (**475 MB/s**, `2.11 ns/B`) with roughly half the instructions per byte (`22.7` vs `44.4 ins/B`). See [`bench/benchmark.cpp`](bench/benchmark.cpp).
+
 ## Roadmap
 
 - [ ] Bidirectional conversion: Convert Aidoku backups (`.aib`) back into Mihon backups (`.tachibk`).
