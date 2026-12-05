@@ -24,6 +24,8 @@ namespace {
             cmd.skip_unmapped = true;
         } else if (arg == "--no-infer"sv) {
             cmd.no_infer = true;
+        } else if (arg == "-f"sv || arg == "--force"sv) {
+            cmd.force = true;
         } else if (arg.starts_with('-')) {
             return std::unexpected{AppError{CliError::UnknownOption, std::string{arg}}};
         } else {

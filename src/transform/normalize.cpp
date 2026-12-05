@@ -19,7 +19,7 @@ namespace {
             return ir::Viewer::Webtoon;
         }
     }
-    return ir::Viewer::RightToLeft;
+    return ir::Viewer::Default;
 }
 
 [[nodiscard]] auto infer_content_rating(std::span<const std::string> tags) -> ir::ContentRating {
@@ -28,7 +28,7 @@ namespace {
     for (const auto& tag : tags) {
         if (core::iequals(tag, "adult") || core::iequals(tag, "hentai") ||
             core::iequals(tag, "smut") || core::iequals(tag, "pornographic") ||
-            core::iequals(tag, "erotica") || core::iequals(tag, "mature")) {
+            core::iequals(tag, "erotica")) {
             return ir::ContentRating::Nsfw;
         }
 
@@ -64,10 +64,10 @@ auto normalize_for_aidoku(ir::Library& lib,
                           std::vector<ir::Issue>& issues,
                           const NormalizeOptions& options) -> NormalizeReport {
     NormalizeReport report{};
-    const std::string unmapped_id = options.unmapped_source_id.empty() ? "unmapped"
-                                                                       : options.unmapped_source_id;
 
-    std::erase_if(lib.manga, [&](ir::Manga& m) {
+    for (auto it = lib.manga.begin(); it != lib.manga.end();) {
+        auto& m = *it;
+
         const auto* rule = find_source_rule(m.source_id);
         if (rule == nullptr) {
             if (options.skip_unmapped_sources) {
@@ -78,10 +78,12 @@ auto normalize_for_aidoku(ir::Library& lib,
                         m.source_id),
                 });
                 ++report.skipped_manga_count;
-                return true;
+
+                it = lib.manga.erase(it);
+                continue;
             }
 
-            m.source_id = unmapped_id;
+            m.source_id = options.unmapped_source_id;
             ++report.unmapped_preserved_count;
         } else {
             apply_source_rule(m, *rule);
@@ -96,9 +98,8 @@ auto normalize_for_aidoku(ir::Library& lib,
                 m.content_rating = infer_content_rating(m.tags);
             }
         }
-
-        return false;
-    });
+        ++it;
+    }
 
     std::unordered_set<std::string> seen_sources;
     std::vector<ir::Source> normalized_sources;
@@ -120,10 +121,10 @@ auto normalize_for_aidoku(ir::Library& lib,
     }
 
     if (report.unmapped_preserved_count > 0) {
-        if (seen_sources.insert(unmapped_id).second) {
+        if (seen_sources.insert(options.unmapped_source_id).second) {
             normalized_sources.push_back({
-                .id = unmapped_id,
-                .name = unmapped_id,
+                .id = options.unmapped_source_id,
+                .name = options.unmapped_source_id,
                 .format = ir::BackupFormat::Aidoku,
                 .lang = std::nullopt,
             });

@@ -21,6 +21,7 @@ auto print_usage(std::optional<std::string_view> topic) -> void {
         std::println(stderr,
                      "      --no-infer       Disable automatic viewer mode and NSFW content rating "
                      "inference");
+        std::println(stderr, "  -f, --force          Overwrite output file if it already exists");
         return;
     }
 

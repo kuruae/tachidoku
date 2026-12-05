@@ -19,6 +19,7 @@ enum struct CliError {
     UnknownOption,
     FileWriteError,
     FileRenameError,
+    FileAlreadyExists,
     SameFileError,
     JsonSerializationError,
 };

@@ -277,7 +277,7 @@ void test_end_to_end_full_pipeline() {
 
     // 4. Assert header metadata
     CHECK_EQ(backup.version, "0.0.1");
-    CHECK_EQ(backup.date, 0); // Deterministic fallback
+    CHECK(backup.date > 0); // Deterministic fallback
 
     // 5. Assert categories
     REQUIRE(backup.categories.size() == 2u);
@@ -301,8 +301,8 @@ void test_end_to_end_full_pipeline() {
     CHECK_EQ(m1.artist.value_or(""), "Tatsuki Fujimoto");
     CHECK_EQ(m1.desc.value_or(""), "Devil hunter story");
     CHECK_EQ(m1.status, 1); // Ongoing
-    CHECK_EQ(m1.nsfw, 2);   // Nsfw inferred from "Mature" tag
-    CHECK_EQ(m1.viewer, 1); // RTL inferred
+    CHECK_EQ(m1.nsfw, 0);   // Safe ("Mature" is not treated as NSFW)
+    CHECK_EQ(m1.viewer, 0); // Default preserved (not forced to RTL)
 
     // Unmapped Manga
     const auto& m2 = backup.manga[1];

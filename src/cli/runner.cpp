@@ -1,6 +1,9 @@
 #include "cli/runner.hpp"
 
+#include <chrono>
+#include <filesystem>
 #include <print>
+#include <system_error>
 
 #include "cli/output.hpp"
 #include "core/gunzip.hpp"
@@ -24,6 +27,18 @@ namespace {
         });
 }
 
+[[nodiscard]] auto input_backup_timestamp(const std::filesystem::path& path) -> std::int64_t {
+    std::error_code ec;
+    const auto ftime = std::filesystem::last_write_time(path, ec);
+    if (!ec) {
+        const auto sys_time = std::chrono::clock_cast<std::chrono::system_clock>(ftime);
+        return std::chrono::duration_cast<std::chrono::seconds>(sys_time.time_since_epoch())
+            .count();
+    }
+    const auto now = std::chrono::system_clock::now();
+    return std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch()).count();
+}
+
 [[nodiscard]] auto run_convert(const ConvertCommand& cmd) -> std::expected<void, AppError> {
     std::error_code ec;
     const bool same_file =
@@ -35,12 +50,21 @@ namespace {
             std::format("input and output paths must be different: {}", cmd.input_path.string())}};
     }
 
+    if (!cmd.force && std::filesystem::exists(cmd.output_path, ec) && !ec) {
+        return std::unexpected{AppError{
+            CliError::FileAlreadyExists,
+            std::format("output file already exists (use --force to overwrite): {}",
+                        cmd.output_path.string())}};
+    }
+
+    const auto backup_date = input_backup_timestamp(cmd.input_path);
+
     return read_backup_file(cmd.input_path)
         .and_then([&](const std::vector<std::byte>& decompressed) {
             const pipeline::ConvertOptions opts{
                 .skip_unmapped_sources = cmd.skip_unmapped,
-                .unmapped_source_id = "unmapped",
                 .infer_viewer_and_nsfw = !cmd.no_infer,
+                .backup_date = backup_date,
             };
 
             return pipeline::convert_mihon_to_aidoku(decompressed, opts)

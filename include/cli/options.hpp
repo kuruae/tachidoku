@@ -15,6 +15,7 @@ struct ConvertCommand {
     std::filesystem::path output_path;
     bool skip_unmapped = false;
     bool no_infer = false;
+    bool force = false;
 };
 
 struct DumpCommand {

@@ -209,7 +209,7 @@ void test_infer_viewer_and_nsfw_toggle() {
     ir::Manga m1{};
     m1.id = "m1";
     m1.source_id = "4638673959522768501"; // MangaDex
-    m1.tags = {"Webtoon", "Mature"};
+    m1.tags = {"Webtoon", "Adult"};
     lib.manga.push_back(m1);
 
     ir::Manga m2{};
@@ -218,6 +218,12 @@ void test_infer_viewer_and_nsfw_toggle() {
     m2.tags = {"Ecchi"};
     lib.manga.push_back(m2);
 
+    ir::Manga m3{};
+    m3.id = "m3";
+    m3.source_id = "4638673959522768501";
+    m3.tags = {"Mature", "Action"};
+    lib.manga.push_back(m3);
+
     // Case 1: infer_viewer_and_nsfw = true
     {
         ir::Library copy = lib;
@@ -225,7 +231,10 @@ void test_infer_viewer_and_nsfw_toggle() {
         transform::normalize_for_aidoku(copy, issues, {.infer_viewer_and_nsfw = true});
         CHECK_EQ(copy.manga[0].viewer, ir::Viewer::Webtoon);
         CHECK(copy.manga[0].content_rating == ir::ContentRating::Nsfw);
+        CHECK_EQ(copy.manga[1].viewer, ir::Viewer::Default);
         CHECK(copy.manga[1].content_rating == ir::ContentRating::Suggestive);
+        CHECK_EQ(copy.manga[2].viewer, ir::Viewer::Default);
+        CHECK(copy.manga[2].content_rating == ir::ContentRating::Safe);
     }
 
     // Case 2: infer_viewer_and_nsfw = false
@@ -236,6 +245,7 @@ void test_infer_viewer_and_nsfw_toggle() {
         CHECK_EQ(copy.manga[0].viewer, ir::Viewer::Default);
         CHECK(copy.manga[0].content_rating == ir::ContentRating::Safe);
         CHECK(copy.manga[1].content_rating == ir::ContentRating::Safe);
+        CHECK(copy.manga[2].content_rating == ir::ContentRating::Safe);
     }
 }
 
