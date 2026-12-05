@@ -13,33 +13,23 @@ permissions:
 jobs:
   linux-static:
     runs-on: ubuntu-latest
-    container:
-      image: alpine:3.21
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Install build tools
-        run: apk add --no-cache meson ninja g++ pkgconf
-
-      - name: Configure (static release)
+      - name: Build and test (Alpine static)
         run: |
-          meson setup build \
-            --buildtype=release \
-            -Dcpp_link_args='-static'
-
-      - name: Build and test
-        run: |
-          ninja -C build
-          meson test -C build --print-errorlogs
-
-      - name: Package binary
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          strip build/tachidoku
-          mkdir -p dist
-          tar -C build -czf dist/tachidoku-linux-x86_64.tar.gz tachidoku
+          docker run --rm -v "${{ github.workspace }}:/src" -w /src alpine:3.21 sh -c '
+            set -e
+            apk add --no-cache meson ninja g++ pkgconf
+            meson setup build-ci --buildtype=release -Dcpp_link_args="-static"
+            ninja -C build-ci
+            meson test -C build-ci --print-errorlogs
+            strip build-ci/tachidoku
+            mkdir -p dist
+            tar -C build-ci -czf dist/tachidoku-linux-x86_64.tar.gz tachidoku
+          '
 
       - name: Upload release asset
         if: startsWith(github.ref, 'refs/tags/v')

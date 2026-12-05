@@ -30,8 +30,11 @@ namespace {
 [[nodiscard]] auto input_backup_timestamp(const std::filesystem::path& path) -> std::int64_t {
     std::error_code ec;
     const auto ftime = std::filesystem::last_write_time(path, ec);
+
+    // can't use clock_cast because apparently it's not portable on macos?
     if (!ec) {
-        const auto sys_time = std::chrono::clock_cast<std::chrono::system_clock>(ftime);
+        const auto sys_time = std::chrono::system_clock::now() +
+                              (ftime - std::filesystem::file_time_type::clock::now());
         return std::chrono::duration_cast<std::chrono::seconds>(sys_time.time_since_epoch())
             .count();
     }
@@ -51,10 +54,10 @@ namespace {
     }
 
     if (!cmd.force && std::filesystem::exists(cmd.output_path, ec) && !ec) {
-        return std::unexpected{AppError{
-            CliError::FileAlreadyExists,
-            std::format("output file already exists (use --force to overwrite): {}",
-                        cmd.output_path.string())}};
+        return std::unexpected{
+            AppError{CliError::FileAlreadyExists,
+                     std::format("output file already exists (use --force to overwrite): {}",
+                                 cmd.output_path.string())}};
     }
 
     const auto backup_date = input_backup_timestamp(cmd.input_path);
