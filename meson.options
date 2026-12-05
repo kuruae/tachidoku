@@ -1,1 +1,2 @@
 option('fuzzing', type: 'boolean', value: false, description: 'Build LLVM libFuzzer targets')
+option('build_bench', type: 'boolean', value: false, description: 'Build nanobench benchmark executable')

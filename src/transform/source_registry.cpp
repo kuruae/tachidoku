@@ -1,6 +1,7 @@
 #include "transform/source_registry.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <string>
 #include <string_view>
