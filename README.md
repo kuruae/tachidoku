@@ -1,19 +1,10 @@
 # tachidoku
 
-Convert [Mihon](https://github.com/mihonapp/mihon) / Tachiyomi backups (`.tachibk`)
-into [Aidoku](https://github.com/Aidoku/Aidoku) backups (`.aib`), from the command line.
+A fast, offline command-line tool to migrate your [Mihon](https://github.com/mihonapp/mihon) / Tachiyomi library (`.tachibk`) to [Aidoku](https://github.com/Aidoku/Aidoku) (`.aib`).
 
-## What gets converted
-
-| Mihon / Tachiyomi            | Aidoku            | Notes                                                              |
-|------------------------------|-------------------|--------------------------------------------------------------------|
-| Library (favorites)          | Library and Manga | Details and covers. Unmapped sources use `"unmapped"` as source ID |
-| Categories                   | Categories        | Category names and manga associations                              |
-| Chapters                     | Chapters          | Chapter numbers, scanlators, dates, and read flags                 |
-| Reading history              | History           | Read history with timestamps                                       |
-| Tracking (AniList, MAL, ...) | TrackItems        | Tracked items, scores, and status                                  |
-| Viewer mode                  | Manga viewer      | Webtoon (vertical) vs standard manga reading mode                  |
-| Extension preferences, repos | not converted     | Client-specific settings (not read)                                |
+- **100% local & private**: Everything runs on your machine so your backup never leaves your computer.
+- **Keeps your whole library**: Transfers favorites, categories, read chapters, reading history, viewer modes, and trackers (AniList, MAL, Kitsu, etc.). Extension preferences and repos are not transferred.
+- **No lost manga/manhwa**: Titles from extensions that couldn't be matched on Aidoku yet are preserved by default so you can migrate them inside Aidoku later 
 
 ## Build
 
@@ -47,14 +38,14 @@ meson test -C build      # run the test suite
 # Convert a backup (unmapped sources preserved under 'unmapped')
 tachidoku convert <input.tachibk> <output.aib>
 
-# Drop unmapped sources instead of assigning fallback
+# Drop unmapped sources 
 tachidoku convert <input.tachibk> <output.aib> --skip-unmapped
 
-# Disable heuristic viewer mode and NSFW rating inference
+# Disable the inference of viewer mode and NSFW titles
 tachidoku convert <input.tachibk> <output.aib> --no-infer
 
-# Dump raw Protobuf wire structure to stderr (debugging)
-tachidoku dump <input.tachibk>
+# Overwrite output file if it already exists
+tachidoku convert <input.tachibk> <output.aib> --force
 
 # Help and version
 tachidoku --help
@@ -104,5 +95,5 @@ If you just want an existing web/GUI tool, also look at [Tenkan](https://github.
 
 ## License
 
-See [`LICENSE`](LICENSE.md).  
+See [`LICENSE`](LICENSE).  
 Third-party code is listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
