@@ -22,6 +22,7 @@
 
 #ifdef TACHIDOKU_BENCH_PROTOBUF
 #include <google/protobuf/arena.h>
+
 #include "mihon.pb.h"
 #endif
 

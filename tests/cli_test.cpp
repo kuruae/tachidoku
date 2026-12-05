@@ -89,6 +89,22 @@ void test_cli_parsing() {
         REQUIRE(cmd.has_value());
         REQUIRE(std::holds_alternative<cli::VersionCommand>(*cmd));
     }
+
+    // Force flag
+    {
+        const char* argv[] = {"tachidoku", "convert", "in.tachibk", "out.aib", "--force"};
+        auto cmd = cli::parse_command(5, const_cast<char**>(argv));
+        REQUIRE(cmd.has_value());
+        REQUIRE(std::holds_alternative<cli::ConvertCommand>(*cmd));
+        CHECK(std::get<cli::ConvertCommand>(*cmd).force == true);
+    }
+    {
+        const char* argv[] = {"tachidoku", "convert", "in.tachibk", "out.aib", "-f"};
+        auto cmd = cli::parse_command(5, const_cast<char**>(argv));
+        REQUIRE(cmd.has_value());
+        REQUIRE(std::holds_alternative<cli::ConvertCommand>(*cmd));
+        CHECK(std::get<cli::ConvertCommand>(*cmd).force == true);
+    }
     {
         const char* argv[] = {"tachidoku", "version"};
         auto cmd = cli::parse_command(2, const_cast<char**>(argv));

@@ -1,0 +1,81 @@
+name: CI / Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  linux-static:
+    runs-on: ubuntu-latest
+    container:
+      image: alpine:3.21
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: apk add --no-cache meson ninja g++ pkgconf
+
+      - name: Configure (static release)
+        run: |
+          meson setup build \
+            --buildtype=release \
+            -Dcpp_link_args='-static'
+
+      - name: Build and test
+        run: |
+          ninja -C build
+          meson test -C build --print-errorlogs
+
+      - name: Package binary
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          strip build/tachidoku
+          mkdir -p dist
+          tar -C build -czf dist/tachidoku-linux-x86_64.tar.gz tachidoku
+
+      - name: Upload release asset
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/tachidoku-linux-x86_64.tar.gz
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: brew install meson ninja llvm
+
+      - name: Configure (release)
+        env:
+          CXX: /opt/homebrew/opt/llvm/bin/clang++
+          CC: /opt/homebrew/opt/llvm/bin/clang
+        run: meson setup build --buildtype=release
+
+      - name: Build and test
+        run: |
+          ninja -C build
+          meson test -C build --print-errorlogs
+
+      - name: Package binary
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p dist
+          tar -C build -czf dist/tachidoku-macos-arm64.tar.gz tachidoku
+
+      - name: Upload release asset
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/tachidoku-macos-arm64.tar.gz

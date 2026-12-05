@@ -441,12 +441,54 @@ void test_end_to_end_no_infer() {
     std::filesystem::remove(output_path);
 }
 
+void test_overwrite_protection() {
+    const std::filesystem::path input_path = "e2e_test_overwrite_in.tachibk";
+    const std::filesystem::path output_path = "e2e_test_overwrite_out.aib";
+
+    std::filesystem::remove(input_path);
+    std::filesystem::remove(output_path);
+
+    const auto payload = build_handcrafted_tachibk();
+    REQUIRE(!payload.empty());
+    {
+        std::ofstream ofs(input_path, std::ios::binary);
+        ofs.write(reinterpret_cast<const char*>(payload.data()),
+                  static_cast<std::streamsize>(payload.size()));
+    }
+    {
+        std::ofstream existing(output_path);
+        existing << "existing";
+    }
+
+    const cli::ConvertCommand cmd_no_force{
+        .input_path = input_path,
+        .output_path = output_path,
+        .force = false,
+    };
+    auto res_fail = cli::run_command(cmd_no_force);
+    REQUIRE(!res_fail.has_value());
+    REQUIRE(std::holds_alternative<cli::CliError>(res_fail.error().code));
+    CHECK(std::get<cli::CliError>(res_fail.error().code) == cli::CliError::FileAlreadyExists);
+
+    const cli::ConvertCommand cmd_force{
+        .input_path = input_path,
+        .output_path = output_path,
+        .force = true,
+    };
+    auto res_ok = cli::run_command(cmd_force);
+    REQUIRE(res_ok.has_value());
+
+    std::filesystem::remove(input_path);
+    std::filesystem::remove(output_path);
+}
+
 } // namespace
 
 int main() {
     test_end_to_end_full_pipeline();
     test_end_to_end_skip_unmapped();
     test_end_to_end_no_infer();
+    test_overwrite_protection();
 
     if (test::exit_code() == 0) {
         std::println("All end-to-end tests passed!");
