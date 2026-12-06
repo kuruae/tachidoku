@@ -6,6 +6,18 @@ A fast, offline command-line tool to migrate your [Mihon](https://github.com/mih
 - **Keeps your whole library**: Transfers favorites, categories, read chapters, reading history, viewer modes, and trackers (AniList, MAL, Kitsu, etc.). Extension preferences and repos are not transferred.
 - **No lost manga/manhwa**: Titles from extensions that couldn't be matched on Aidoku yet are preserved by default so you can migrate them inside Aidoku later 
 
+## Install
+
+Download the latest archive for your platform from the [Releases](https://github.com/kuruae/tachidoku/releases) page, extract it, and run:
+
+- **Linux (`x86_64`)**: `tachidoku-linux-x86_64.tar.gz` (static binary, no dependencies)
+- **macOS (Apple Silicon)**: `tachidoku-macos-arm64.tar.gz`
+
+```bash
+tar -xzf tachidoku-*.tar.gz
+./tachidoku convert my_backup.tachibk aidoku.aib
+```
+
 ## Build
 
 Requires [Meson](https://mesonbuild.com), Ninja and a C++23 compiler with
